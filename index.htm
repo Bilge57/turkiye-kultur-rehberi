@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>81 İl Kültür Portalı</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --accent: #b91c1c;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: linear-gradient(to right, #1e3a8a, #3b82f6);
+            color: white;
+            padding: 3rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-container {
+            max-width: 600px;
+            margin: -25px auto 30px;
+            padding: 0 15px;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 15px 25px;
+            font-size: 18px;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            outline: none;
+            border: 2px solid transparent;
+            transition: 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #3b82f6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .city-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 15px;
+        }
+
+        .city-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .city-card:hover {
+            transform: translateY(-5px);
+            background: #1e3a8a;
+            color: white;
+            border-color: #1e3a8a;
+        }
+
+        /* Modal Stilleri */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 800px;
+            margin: 40px auto;
+            border-radius: 20px;
+            padding: 30px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .close-btn {
+            position: absolute;
+            right: 20px; top: 15px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .modal h2 {
+            color: var(--primary);
+            border-bottom: 3px solid #3b82f6;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .info-section {
+            margin-top: 25px;
+        }
+
+        .artifact {
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 5px solid #3b82f6;
+        }
+
+        .artifact h4 {
+            margin: 0 0 8px 0;
+            color: #0f172a;
+        }
+
+        .dish-box {
+            background: #fef2f2;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px dashed #ef4444;
+        }
+
+        .dish-box h4 {
+            margin: 0 0 10px 0;
+            color: #b91c1c;
+        }
+
+        .tag {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 600px) {
+            .modal-content { margin: 10px; width: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Türkiye Kültür Rehberi</h1>
+    <p>81 İlin Tarihi Eserleri ve Yöresel Lezzetleri</p>
+</header>
+
+<div class="search-container">
+    <input type="text" id="searchInput" placeholder="İl ismine göre arayın..." onkeyup="searchCity()">
+</div>
+
+<div class="container">
+    <div class="city-grid" id="cityGrid"></div>
+</div>
+
+<div id="cityModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <h2 id="mTitle">Şehir</h2>
+        
+        <div class="info-section">
+            <span class="tag">Tarihi Eserler</span>
+            <div id="mArtifacts"></div>
+        </div>
+
+        <div class="info-section">
+            <span class="tag">Yöresel Yemek</span>
+            <div class="dish-box">
+                <h4 id="mDishName">Yemek</h4>
+                <p id="mDishDesc">Açıklama</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = [
+        {
+            name: "Adana",
+            artifacts: [
+                {t: "Ulu Cami", d: "Selçuklu, Memlûklu ve Osmanlılar devrine ait mimari karakterleri üzerinde toplayan bu eserin üç ayrı kitabesinden, ilk defa 1513 yıllarında Ramazan oğlu Halil Bey tarafından inşasına başlandığı, 1541 yılında Halil Beyin oğlu Piri Mehmet Paşa Tarafından bitirilerek ibadete açıldığı anlaşılmaktadır."},
+                {t: "Adana Atatürk Evi", d: "Adana Atatürk Evi” 1923 tarihinde Atatürk ve eşi tarafından gidildikten sonra 1981 halka açık müze haline getirilmiştir"},
+                {t: "Kurtkulağı Kervansarayı", d: "Eser 1659'da Hüseyin Paşa tarafından yaptırılmış olup, mimarı Mehmed Ağa'dır. Adana-Halep kervan yolu üzerindeki Kurtkulağı menzilinde bulunan kervansaray, bir Osmanlı menzil handır. Kervansaray bir kale sağlamlığında gayet kalın ve sağlam duvarlara sahiptir. 2006 yılında restore edilmiştir"}
+            ],
+            dish: "Adana Kebap",
+            dishDesc: "Zırh adı verilen bıçakla elde kıyılan parça etten yapılan, dünyaya mal olmuş bir kebap çeşididir."
+        },
+        {
+            name: "Adıyaman",
+            artifacts: [
+                {t: "Nemrut Dağı", d: "UNESCO Dünya Mirası listesindedir. Kommagene Kralı I. Antiochos’un dev heykelleri ve tümülüsü ile ünlüdür.Gün doğumu ve gün batımında manzara çok etkileyicidir. Kommagene Krallığı’nın yazlık başkenti olarak bilinir."},
+                {t: "Arsemia Antik Kenti", d: "Arsameia (Arsemia) Antik Kenti, Adıyaman’ın Kahta ilçesine 26 kilometre mesafede yer alır. Nymphaios Arsameia'sı olarak da bilinen kent, Kral I. Antiochos’un kitabelerinde söz edildiğine göre, MÖ 2. yüzyılın başlarında Kommagenelerin atası Arsemez (Arsames) tarafından Kahta Çayı'nın doğusunda, eski Kahta Kalesi'nin karşısında, krallığın yazlık başkenti ve idare merkezi olarak kurulmuştur"},
+                {t: "Cendere Köprüsü", d: "Roma döneminden kalma, oldukça iyi korunmuş bir köprüdür. M.S. 2. yüzyılda inşa edilmiştir ve hâlâ ayakta durmasıyla dikkat çeker."}
+            ],
+            dish: "Besni Tava",
+            dishDesc: "Besni Tava, Adıyaman’ın Besni ilçesine özgü geleneksel bir yemektir. Kuzu eti ve sebzelerin doğal aromasının ön planda olduğu, baharatı az, lezzeti yoğun bir tepsi yemeğidir. Yörede aile sofralarında, misafir ağırlamada ve özel günlerde sık tüketilir. Bölgenin et kalitesi, sebzeleri ve taş fırın kültürü, yemeği Besni’ye özgü bir lezzet haline getirir. Genellikle sıcak pide veya lavaşla birlikte sunulur ve paylaşma kültürünü temsil eder."
+        },
+        {
+            name: "Afyonkarahisar",
+            artifacts: [
+                {t: "Afyonkarahisar Kalesi", d: "Şehrin simgesi konumundadır. M.Ö. 1350’lere kadar uzanan Hitit döneminde yapıldığı düşünülür. Zirveden şehir manzarası oldukça etkileyicidir."},
+                {t: "Frig Vadisi", d: "Frigya uygarlığından kalma kaya yerleşimleri, kiliseler, mezarlar ve açık hava tapınakları bulunur. Ayazini Köyü son yıllarda öne çıkan turistik noktalardandır"},
+                {t: "Ulu Camii", d: "Selçuklu döneminden (1272) kalma ahşap direkli bir camidir..Anadolu’daki en güzel ahşap sütunlu cami örneklerinden biridir."}
+            ],
+            dish: "Çullama Köfte",
+            dishDesc: "Çullama Köfte, özellikle Adana ve çevresi başta olmak üzere Akdeniz bölgesinde bilinen yöresel bir yemektir. Küçük köftelerin hafif bir kaplamayla hazırlanmasıyla oluşur ve günlük ev sofralarında, misafir ağırlamada sık tercih edilir. Pratik, doyurucu ve bölgenin geleneksel mutfak kültürünü yansıtan sıcak bir ana yemektir."
+        },
+        {
+            name: "Ağrı",
+            artifacts: [
+                {t: "İshak Paşa Sarayı", d: "Ağrı'nın Doğubayazıt ilçesinde bulunan bir saraydır. Yapımına 1685 yılında başlanan ve 1784'te tamamlanan saray; içinde barındırdığı cami, türbe, kütüphane, mahzenler, koğuşlar, harem ve selamlık bölümleri ile büyük bir yapı kompleksidir. Osmanlı döneminde inşa edilmesine karşın genel olarak Selçuklu Mirasının izler taşıyan İshak Paşa Sarayı 2000 yılından beri UNESCO'nun Dünya Mirası Geçici Listesinde bulunmaktadır."},
+                {t: "Urartu Kalesi", d: "Ağrı’nın Doğubayazıt ilçesinde, eski Bayazıt yerleşiminin kuzeydoğusundaki Belleburç mevkiinde, sarp kayalıklar üzerine inşa edilmiştir. Urartular dönemine ait olduğu düşünülen bu kale, Doğu Anadolu Bölgesi'nde Urartu Krallığı’nın izlerini taşıyan en önemli kalıntılardan biridir."},
+                {t: "Ahmedi Hani Türbesi", d: "1651 yılında doğan ve ölüm tarihi kesin olarak bilinmeyen Ahmedi Hani ye ait bir türbedir. Türbenin yanında sonradan birde cami yapılmıştır. Türbe Doğubayazıt'a 8 km. mesafede, İshak Paşa Sarayının üst kısmındadır. Bölgede en çok ziyaret edilen türbedir."}
+            ],
+            dish: "Abidgör Köftesi",
+            dishDesc: "Abdigör köftesi veya Doğubayazıt Abdigör Köftesi, bir çeşit haşlama köftedir. Malzemeleri; yağsız siniri alınmış sığır but eti, yumurta, kuru soğan, un, su ve tuzdur. İsmini İshakpaşa Sarayının inşasında görevli Çolak Abdi Paşadan alır. Abdigör köftesi sal adı verilen taş tezgahlarda macun haline gelinceye kadar dövülerek hazırlanır."
+        },
+        {
+            name: "Aksaray",
+            artifacts: [
+                {t: "Zinciriye Medresesi", d: "Zinciriye Medresesi Karamanoğullarından Yahşi Bey tarafından 1336 yılında yaptırılmıştır. Yerel (tüf) kesme taş ve tuğla kullanılarak yapılan medrese dört eyvanlı ve açık avlulu medrese planı düzenindedir. Portali Selçuklu geleneğini devam ettiren plastik Selçuklu motifleriyle işlenmiş, eyvanlar bitkisel ve geometrik biçimlerle tezyin edilmiştir. Medresenin diğer bir özelliği de dış duvarları üzerinde yer alan dendanelerden dolayı bir kale görünümü sergilemesidir"},
+                {t: "Aşıklı Höyük", d: "Aşıklı Höyük, Aksaray ilinin 25 km güneydoğusunda, Melendiz Çayı kıyısında, Kızılkaya köyünün yaklaşık 1 kilometre güneyinde yer alan bir yerleşim höyüğüdür. Aşıklı Höyük, Aksaray ilinde, Orta Kapadokya'nın volkanik tüfleriyle kaplı bir alanda yer almaktadır."},
+                {t: "Saratlı Kırkgöz Yeraltı Şehri", d: "Aksarayİline 25km. uzaklıktadır.Kasaba yerleşim alanının güneyinde yer almaktadır. 2000yılında temizlik kazısına başlanan ve 2002 yılında kapalı durumdaki bir mekanıdaha açığa çıkarılan yeraltı şehri üç katlıdır. İçerisinde ahır, mutfak, sukuyuları, tandır, ocak, ambar damları gibi yaşamsal mekanlar olup bu mekanlararasındaki bağlantılar dehlizlerle sağlanır.Plan özellikleri ve yapılıştekniğiyle yeraltı şehri Bizans dönemine tarihlenmektedir"}
+            ],
+            dish: "Aksaray Tava",
+            dishDesc: "Aksaray Tava, şehrin en özgün yemeklerinden biridir. Kuzu eti, sebzeler ve baharatların birlikte tepsiye dizilmesiyle hazırlanan sade ama aroması güçlü bir yemektir. Aksaray’ın kırmızı et kalitesini yansıtır ve özellikle bayram, düğün ve kalabalık aile sofralarında sıkça yapılır."
+        },
+        {
+            name: "Amasya",
+            artifacts: [
+                {t: "Amasya Kalesi", d: "Amasya Kalesi, Yeşilırmak’a hâkim Harşena Dağı üzerinde kurulmuş eski bir yapıdır. Kökeni Pontus Kralı Mithridates dönemine kadar uzandığı düşünülür. Tarih boyunca Persler, Romalılar, Bizanslılar ve Selçuklular tarafından kullanılmış, defalarca saldırıya uğrayıp onarılmıştır. Selçuklular 1075’te Amasya’yı fethedince kaleyi büyük ölçüde yenilemiş, Osmanlı döneminde de önemini korumuştur. Sarp kayalıklar üzerine kurulduğu için güçlü bir savunma avantajına sahip olan kale, 18. yüzyıldan sonra askeri önemini yitirmiştir. Günümüzde kısmen ayakta olup ziyaretçilere Amasya’nın tarihini ve manzarasını gösteren önemli bir miras olarak varlığını sürdürmektedir.  s"},
+                {t: "Kızlar Sarayı", d: "Kızlar Sarayı, Amasya’da Harşena Dağı eteklerinde yer alan ve kökeni Helenistik Çağ’a kadar uzanan tarihi bir yapıdır. Roma, Bizans, Selçuklu ve Osmanlı dönemlerinde kullanılmış, özellikle Osmanlı şehzadeleri ve hatunları için yaklaşık yüz elli yıl boyunca yaşam alanı olmuştur. Selçuklu Sultanı I. Mesud’un burada yaşadığı ve çeşitli yapılar yaptırdığı bilinir, Osmanlı döneminde ise II. Bayezid’ın Kapıağası Firuz Ağa tarafından yaptırılan saray bu alanın önemini artırmıştır. 1852’ye kadar kullanılan saray zamanla harap olmuş, günümüze yalnızca iki hamam kalıntısı ve “Ceylan Yolu” adı verilen gizli geçidin bir bölümü ulaşabilmiştir. Bugün arkeolojik kazılarla yeni kalıntılar ortaya çıkarılmakta, Kızlar Sarayı Amasya’nın tarihî mirasını yansıtan önemli bir yapı olarak varlığını sürdürmektedir.  "},
+                {t: "Amasya Saat Kulesi", d: "Amasya Saat Kulesi, Yeşilırmak kıyısında, şehrin merkezinde yer alan ve Amasya’nın simgelerinden biri olan tarihi bir yapıdır. İlk olarak 1865 yılında dönemin Amasya Mutasarrıfı Ziya Paşa tarafından yaptırılmıştır. Ahşap malzemeden inşa edilen bu ilk kule zamanla yıpranmış, 1938’de tamamen yıkılarak yerine bugünkü taş saat kulesi yapılmıştır. Yaklaşık 12 metre yüksekliğinde olan kule kare planlıdır ve dört cephesinde saat bulunur. Üst kısmında küçük bir balkon ve metal bir külah vardır. Saat mekanizması uzun yıllar boyunca düzenli olarak çalışmış, şehrin zaman düzenini sağlamıştır. Bugün Amasya Saat Kulesi hem tarihi kimliği hem de estetik görünümüyle şehrin en çok bilinen yapılarından biri olarak ziyaretçileri karşılamaktadır.  "}
+            ],
+            dish: "Amasya Çöreği",
+            dishDesc: "Amasya Çöreği, Amasya yöresine özgü, içinde ceviz, tarçın ve baharatların bulunduğu geleneksel bir hamur işidir. Hem tatlı hem de hafif baharatlı aromasıyla bilinir. Bayramlarda, özel günlerde ve misafir sofralarında sıkça hazırlanır. Şehrin köklü mutfak kültürünün en karakteristik lezzetlerinden biridir."
+        },
+        {
+            name: "Ankara",
+            artifacts: [
+                {t: "Anıtkabir", d: "Anıtkabir, Ankara'nın Çankaya ilçesinde yer alan ve Mustafa Kemal Atatürk'ün anıt mezarını içeren komplekstir. Emin Onat ile Orhan Arda'nın tasarımı olan Anıtkabir'in 1944'te başlanan inşası 1953'te tamamlanmıştır. Anıt mezar binası başta olmak üzere çeşitli yapı ve anıtların yanı sıra Barış Parkı olarak adlandırılan ağaçlık alandan oluşur."},
+                {t: "Ankara Kalesi", d: "M.Ö. 2 yüzyılda Galatlar tarafından yapıldığı tahmin edilen Ankara Kalesi bulunduğu bölgeye hakim yüksek bir tepe üzerinde konumlanıyor. Bugüne dek Bizanslılar, Selçuklular, Romalılar ve Osmanlılar tarafından kullanılan kalede farklı medeniyetlerin izlerini görmek de mümkün."},
+                {t: "Estergon Kalesi", d: "Macaristan’ın başkenti Budapeşte’de bulunan Estergon Kalesi’nin bir örneği olarak inşa edilen ve oldukça etkileyici bir yapı olan bu kale, Ankara’da mutlaka görülmesi gereken mimari yapıların başında yer alıyor. Keçiören ilçesinde, Ankara manzarasına hakim bir konumda yer alan Estergon Kalesi geleneksel Türk lezzetlerinin tadımı yapabileceğiniz restoranlara ve süs bahçelerine de ev sahipliği yapıyor. Bunun yanı sıra Türk tarih ve kültürünü yansıtan bir kültür merkezi de kale içerisinde bulunuyor."}
+            ],
+            dish: "Ankara Tava",
+            dishDesc: "Ankara tavası, eski Ankara mutfağına ait bir yemektir. Ankara il sınırları dışında en iyi bilinen yerel yemeklerden biridir. Etli ve sebzeli bir pilav veya şehriye yemeğidir. Çeşitli varyasyonları olmakla beraber, ortak özellik, etler ve sebzelerin kavrulduktan sonra pişirilecek şehriye veya pilava eklenmesi ve etin suyu içinde fırında pişirilmesidir."
+        },
+        {
+            name: "Antalya",
+            artifacts: [
+                {t: "Apollon Tapınağı", d: "1984-1990 yılları arasında, yüzyıllar boyunca yan yana duran beş sütun ve başlıklar restore edildi. 2017 yılında kolonları taşıyan beton temelin aşınmaya başlaması ve kolonların içindeki demir parmaklıkların hava şartlarının etkisiyle yüzeye çıkması üzerine 2017 yılında restorasyon çalışmaları yapılmıştır. Sütunların kırılan kısımları 1980'li yıllarda yapılan restorasyonda kullanılan malzemenin aynısı ile onarılmıştır"},
+                {t: "Alanya Kalesi", d: "Alanya Kalesi, Antalya'nın ilçesi Alanya'nın simgelerinden biri olan kale. Denizden yaklaşık olarak 250 metre kadar yükselen bir yarımada üzerinde bulunmaktadır. Surlarının uzunluğu toplam olarak 6,5 kilometredir"},
+                {t: "Olimpos Antik Kenti", d: "Olimpos antik kenti, Antalya'nın batısında Kumluca İlçesi Tahtalı dağının 10 km kuzeyinde kalan Likya yerleşimidir.Antalya'ya 85,7 km. uzaklıkta, Caretta Caretta kaplumbağalarının yavrulama alanı olduğundan sit alanı olarak korunan, genellikle üniversite öğrencileri ve sırt çantalı turistlerin tercih ettiği bir tatil mahallesidir. Ağaç evleri, çadır mekanı olarak kullanılabilecek açık alanları, Likya Yolu üzerinde bulunması önemli özellikleridir. Olimpos Beydağları Millî Parkı sınırları içinde yer almaktadır."}
+            ],
+            dish: "Antalya Piyazı",
+            dishDesc: "Antalya Piyazı, Antalya’ya özgü ve Türkiye’deki diğer piyazlardan tamamen farklı, kendine has bir lezzettir. Tahin, limon ve sirkeyle hazırlanan özel sosu sayesinde daha yoğun ve kremamsı bir yapıya sahiptir. Fasulyenin yanında bu sosun kullanılması, yemeği şehrin simgesi hâline getirmiştir. Antalya mutfağının özgün kimliğini yansıtan en tanınmış yerel tatlardan biridir."
+        },
+        {
+            name: "Ardahan",
+            artifacts: [
+                {t: "Ardahan Kalecik Kalesi", d: "Ardahan Kalecik Kalesi, Göle ilçesine bağlı Kalecik Köyü yakınında, Kura Vadisi ile birleşen derenin yanında yer alan ve M.Ö. 8. yüzyılda Urartular tarafından inşa edildiği kabul edilen bir yapıdır. Üç tarafı sarp kayalıklarla çevrili olan kale doğal bir savunma avantajına sahiptir. Kuzey yönünde iki yarı silindirik burçla takviye edilmiş bir kapıdan giriş yapılır ve iç kısımda Urartulara ait seramik parçaları bulunmuştur. Tarih boyunca farklı medeniyetler tarafından kullanılmış olan kale bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle Ardahan’ın tarihî kimliğini yansıtan önemli bir kültürel miras olarak varlığını sürdürmektedir."},
+                {t: "Şeytan Kalesi", d: "Şeytan Kalesi, Ardahan’ın Çıldır ilçesinde, Çıldır Gölü yakınlarında sarp kayalıkların üzerine kurulmuş tarihi bir kaledir. Yapım tarihi kesin olarak bilinmemekle birlikte Urartular dönemine kadar uzandığı düşünülür. Stratejik konumu sayesinde bölgeyi kontrol etmek için kullanılmış, zamanla Bizans ve Osmanlı dönemlerinde de önemini korumuştur. Kale, dik kayalıkların üzerine kurulduğu için doğal bir savunma avantajına sahiptir; surlarının bir kısmı günümüze ulaşmış, iç kısımda çeşitli yapı kalıntıları bulunmuştur. Halk arasında “Şeytan Kalesi” adıyla anılmasının nedeni, hem ulaşılması güç konumu hem de gizemli görünümüdür. Bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle Ardahan’ın tarihî mirasını yansıtan önemli bir yapı olarak varlığını sürdürmektedir.  "},
+                {t: "Kinzi Kalesi", d: "Kinzi Kalesi, Ardahan’ın Bağdeşen Köyü yakınlarında, yüksek bir tepe üzerine kurulmuş tarihî bir savunma yapısıdır. Bilbilan Yaylası’na yakın konumu sayesinde çevreye hâkim bir noktadadır. Hititlerden Bizans’a kadar farklı dönemlerde kullanıldığı düşünülen kale, Ardahan’ın önemli kültürel miraslarından biridir. Bugün kalıntıları ayakta olup bölgenin tarihî dokusunu yansıtan bir ziyaret noktasıdır."}
+            ],
+            dish: "Evelik Çorbası",
+            dishDesc: "Evelik Çorbası, özellikle Erzurum, Erzincan ve Doğu Anadolu bölgesine özgü geleneksel bir çorbadır. Dağlardan toplanan evelik otu ile hazırlanır ve hafif ekşimsi tadıyla bilinir. Bölgenin doğal otlara dayalı mutfak kültürünü yansıtır. Besleyici, sade ve özellikle bahar aylarında sık tüketilen yöresel bir lezzettir."
+        },
+        {
+            name: "Artvin",
+            artifacts: [
+                {t: "Satlel Kalesi", d: "Satlel Kalesi, Artvin’in Şavşat ilçesinde yer alan ve bölgenin en eski yapılarından biri olarak bilinen tarihi bir kaledir. Kökeni Urartular dönemine kadar uzandığı düşünülür, ancak Bizans ve Osmanlı dönemlerinde de kullanılmıştır. Stratejik bir noktada, yüksek bir tepe üzerinde kurulduğu için çevredeki vadileri ve geçiş yollarını kontrol etme amacı taşımıştır. Mimari olarak moloz taşlardan yapılmış surları ve iç kısımdaki yapı kalıntılarıyla dikkat çeker. Zamanla büyük ölçüde harap olmuş olsa da günümüzde ayakta kalan bölümleriyle Şavşat’ın tarihî kimliğini yansıtan önemli bir kültürel miras olarak varlığını sürdürmektedir."},
+                {t: "Dolishane Kilisesi", d: "Dolishane Kilisesi, Artvin’in Şavşat ilçesine bağlı Hamamlı köyünde yer alan ve 10. yüzyılda Bagratlı Krallığı döneminde inşa edilmiş bir Gürcü kilisesidir. Taş işçiliğiyle dikkat çeken yapı, bölgedeki en önemli Orta Çağ eserlerinden biridir. Zamanla çeşitli onarımlar görmüş, Osmanlı döneminde cami olarak da kullanılmıştır. Mimari açıdan bazilikal planlıdır; üç nefli yapısı, apsisi ve taş süslemeleriyle dönemin karakteristik özelliklerini taşır. Bugün büyük ölçüde ayakta olan kilise, hem Gürcü mimarisinin hem de Anadolu’daki kültürel çeşitliliğin önemli bir örneği olarak kabul edilmektedir. Şavşat’ın tarihî kimliğini yansıtan Dolishane Kilisesi, ziyaretçilere bölgenin geçmişine dair güçlü bir iz bırakmaktadır.  "},
+                {t: "Tekkale Manastırı", d: "Tekkale Manastırı, Artvin’in Yusufeli ilçesinde, Çoruh Vadisi’nde yer alan ve 9. yüzyılda Bagratlı Krallığı döneminde inşa edilmiş önemli bir Gürcü manastırıdır. Bölgedeki en büyük manastır komplekslerinden biri olarak bilinir ve adını dört ayrı kiliseden oluşan yapısından alır. Mimari açıdan bazilikal planlı kiliselerden meydana gelen manastır, taş işçiliği ve süslemeleriyle dikkat çeker. Zamanla Bizans ve Osmanlı dönemlerinde de kullanılmış, Osmanlı döneminde bir süre cami olarak değerlendirilmiştir. Bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle hem Gürcü mimarisinin hem de Anadolu’daki kültürel çeşitliliğin önemli bir örneği olarak kabul edilmektedir. Çoruh Vadisi’nin doğal güzellikleriyle birleşen Tekkale Manastırı, ziyaretçilere hem tarihî hem de görsel açıdan etkileyici bir deneyim sunmaktadır.  "}
+            ],
+            dish: "Karalahana Sarması",
+            dishDesc: "Karalahana Sarması, özellikle Karadeniz Bölgesi’nin (özellikle Rize, Trabzon ve Artvin) en tanınmış yöresel yemeklerinden biridir. Karalahananın kendine özgü aroması ve dayanıklılığı bu yemeğe karakteristik bir tat verir. Bölgenin iklimi nedeniyle lahana tüketimi yaygındır ve bu sarma, Karadeniz mutfağının temelini oluşturan besleyici, sade ve köklü bir lezzeti temsil eder."
+        },
+        {
+            name: "Aydın",
+            artifacts: [
+                {t: "Ahmet Gazi Camii", d: "Ahmet Gazi Camii, Aydın’ın Koçarlı ilçesinde yer alan ve 15. yüzyılda Menteşeoğulları Beyliği döneminde inşa edilmiş önemli bir yapıdır. Bölgenin en eski Türk-İslam eserlerinden biri olarak kabul edilen cami, adını yaptıran Ahmet Gazi’den alır. Mimari açıdan sade bir üsluba sahiptir; kesme taş ve tuğla kullanılarak yapılmış, tek kubbeli ve kare planlıdır. İç mekânında ahşap işçiliği dikkat çeker, mihrap ve minber ise dönemin karakteristik özelliklerini taşır. Zamanla çeşitli onarımlar görmüş olsa da özgün yapısını büyük ölçüde korumuştur. Bugün Ahmet Gazi Camii, hem Koçarlı’nın tarihî kimliğini yansıtan bir ibadet yeri hem de Anadolu’daki erken dönem Türk mimarisinin önemli örneklerinden biri olarak varlığını sürdürmektedir.  "},
+                {t: "Cihanoğlu Kulesi", d: "Cihanoğlu Kulesi, Aydın’ın merkezinde yer alan ve 18. yüzyılda Cihanoğlu ailesi tarafından yaptırılmış tarihi bir yapıdır. Osmanlı dönemi sivil mimarisinin önemli örneklerinden biri olan kule, hem savunma hem de gözetleme amacıyla kullanılmıştır. Kare planlı ve taş malzemeden inşa edilen yapı, yüksekliği ve sağlamlığıyla dikkat çeker. Zamanla çevresinde Cihanoğlu Camii ve diğer yapılarla birlikte bir külliye görünümü kazanmıştır. Bugün büyük ölçüde ayakta olan Cihanoğlu Kulesi, Aydın’ın tarihî dokusunu yansıtan önemli bir miras olarak şehrin merkezinde varlığını sürdürmektedir.  "},
+                {t: "Cin Cin Kalesi", d: "Cin Cin Kalesi, Aydın’ın Koçarlı ilçesinde yer alan ve Bizans dönemine kadar uzanan tarihi bir yapıdır. Stratejik bir noktada, yüksek bir tepe üzerinde kurulmuş olan kale, çevredeki vadileri ve yolları kontrol etmek amacıyla inşa edilmiştir. Zamanla Selçuklular ve Osmanlılar tarafından da kullanılmış, farklı onarımlar görmüştür. Mimari olarak moloz taşlardan yapılmış surları ve iç kısımdaki yapı kalıntılarıyla dikkat çeker. Bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle Aydın’ın tarihî kimliğini yansıtan önemli bir miras olarak varlığını sürdürmektedir.  "}
+            ],
+            dish: "Paşa Böreği",
+            dishDesc: "Paşa Böreği, Aydın yöresine özgü, kıyma, yoğurt ve tereyağıyla hazırlanan katmanlı bir börek çeşididir. İnce açılmış yufkaların üst üste yerleşmesiyle oluşur ve hem gösterişli hem de doyurucu bir tat sunar. Aydın’ın zeytinyağı ve hamur işi geleneğini yansıtan önemli bir yerel lezzettir; özellikle misafir sofralarında tercih edilir."
+        },
+        {
+            name: "Balıkesir",
+            artifacts: [
+                {t: "Zağnos Paşa Cami", d: "Zağnos Paşa Camisi, Balıkesir’in şehir merkezinde yer almaktadır. Fatih Sultan Mehmet’in vezirlerinden Zağnos (Zağanos) Paşa tarafından 1461 yılında yaptırılmıştır. Cami, türbe ve hamamdan oluşan külliyeden günümüze sadece hamam orijinal durumunda gelebilmiştir. 1897 yılında yıkılan cami ve türbe ise 1908’de Balıkesir Mutasarrıfı Ömer Ali Bey tarafından yeniden yaptırılmıştır.  "},
+                {t: "Kuvayı Milliye Müzesi", d: " Balıkesir’de bulunan ve Milli Mücadele dönemine ait belge, eşya ve hatıraların sergilendiği tarih müzesidir. Kurtuluş Savaşı’nda Balıkesir’in önemli rolünü anlatır."},
+                {t: "Manyas Kyzikos Antik Kenti", d: "Kyzikos, Balıkesir-Erdek yakınında, M.Ö. 8. yüzyılda kurulan bir antik kenttir. Marmara Denizi üzerindeki stratejik konumu sayesinde ticaretle zenginleşmiş, özellikle Roma döneminde büyümüştür. Günümüzde kentten dev amfitiyatro kalıntıları başta olmak üzere önemli arkeolojik izler kalmıştır."}
+            ],
+            dish: "Tirit",
+            dishDesc: "Tirit, özellikle Orta Anadolu ve Güneydoğu Anadolu bölgelerinde yaygın olan geleneksel bir yemektir. Ekmek parçalarının et suyu veya tavuk suyuyla ıslatılması ve üzerine et, tavuk veya kıyma eklenmesiyle hazırlanır. Sade, doyurucu ve paylaşım kültürünü yansıtan bir yemektir; özellikle kış aylarında ve kalabalık aile sofralarında sık tercih edilir."
+        },
+        {
+            name: "Bartın",
+            artifacts: [
+                {t: "Amasra Kalesi", d: "Amasra Kalesi, Bartın'ın Amasra ilçesindeki bir kale. Romalılar tarafından inşa edildi ve sonrasında sırasıyla Bizanslılar, Cenevizliler ve Osmanlılar tarafından restore edildi. Sormagir Kalesi ve Zindan Kalesi olmak üzere iki bölümden oluşmaktadır.UNESCO, 2013'te kaleyi Dünya Mirası Geçici Listesi'ne ekledi."},
+                {t: "Amasra Müzesi", d: "Antik bir yerleşim merkezi olan Amasra ve çevresinde sık sık taşınabilir eski eserlerin ortaya çıkması, burada müze kurulması fikrini oluşturmuş, 1955 yılından itibaren derlenen arkeolojik ve etnografik eserler önce Belediye binasında, 1982 yılından itibaren de bugünkü Müze binasında sergilenmeye başlamıştır."},
+                {t: "Bartın Kalesi", d: "İki ana kütleden oluşan Amasra Kalesi Boztepe Kemeri denilen bir köprü ile bağlanmaktadır. İki ana kütleden biri Boztepe’de bulunan Sormagir Kalesi, diğeri ise  Zindan Kalesi’dir. "}
+            ],
+            dish: "Halışka",
+            dishDesc: "Halışka tatlısı, Çerkes (Adige) mutfağına ait, Kafkasya kökenli geleneksel bir tatlıdır. Türkiye’de özellikle Çerkeslerin yaşadığı Karadeniz ve İç Anadolu bölgelerinde bilinir. Un ve suyla yapılan hamur pişirilir, üzerine tereyağı ve şeker (veya bal) dökülerek servis edilir."
+        },
+        {
+            name: "Batman",
+            artifacts: [
+                {t: "Malabadi Köprüsü", d: "Diyarbakır’ın Silvan ilçesi yakınında bulunan, 1147’de Artuklular tarafından yapılmış tarihi bir taş köprüdür. Çok büyük kemeriyle ünlüdür ve Orta Çağ’ın en önemli mühendislik eserlerinden biri sayılır."},
+                {t: "Hasankeyf Köprüsü", d: " Batman’da Dicle Nehri kıyısında yer alan, binlerce yıllık tarihiyle ünlü çok eski bir yerleşim yeridir. Mağaraları, kale ve köprü gibi yapılarıyla tanınır."},
+                {t: "Zeynel Bey Türbesi", d: "15. yüzyılda Artuklular döneminde Hasankeyf’te yapılmış, taş işçiliği ve süslemeleriyle dikkat çeken tarihi bir türbedir."}
+            ],
+            dish: "İçli Köfte",
+            dishDesc: "İçli köfte; dışı bulgur ve irmikten yapılan ince bir kabuk, içi ise kıymalı, soğanlı ve baharatlı harçla doldurulan geleneksel bir yemektir. Genellikle kızartılarak veya haşlanarak pişirilir. Ortadoğu ve Güneydoğu Anadolu mutfağında yaygındır."
+        },
+        {
+            name: "Bayburt",
+            artifacts: [
+                {t: "Bayburt Kalesi", d: "Bayburt Kalesi, Bayburt şehir merkezinin yüksek bir tepesinde yer alır ve Bizans, Selçuklu ve Osmanlı dönemlerinde kullanılmıştır. Savunma amacıyla yapılmış olan bu kale, taş duvarları ve surlarıyla dikkat çeker. İçinde burçlar ve eski yapılar bulunur; şehre hakim konumu sayesinde stratejik öneme sahip olmuştur. Bugün hem tarihi hem de turistik bir mekandır."},
+                {t: "Aydıntepe Yeraltı Şehri", d: "Aydıntepe Yeraltı Şehri, Bayburt’un Aydıntepe ilçesinde, ilçe merkezinin altında yer alan ve kayaların oyulmasıyla oluşturulmuş geniş bir yer altı yerleşimidir. Büyük ölçüde Bizans döneminde savunma ve sığınma amacıyla kullanıldığı düşünülür. Birbirine bağlanan tüneller, odalar, geçitler ve havalandırma boşluklarından oluşur. Tehlike anlarında toplu barınma imkânı sağlayacak şekilde planlanmış bu yapı, günümüzde yapılan kazılarla ortaya çıkarılmış ve turizme açılmış önemli bir tarihi-eser niteliğindedir."},
+                {t: "Melek Ahmet Paşa Camii", d: " Bayburt’ta Osmanlı döneminde yapılmış tarihi bir camidir. Taş işçiliği ve sade mimarisiyle dikkat çeker, şehrin önemli dini ve kültürel yapılarından biridir."}
+            ],
+            dish: "Perde Pilavı",
+            dishDesc: "Perde Pilavı, Siirt ve çevresine özgü, düğün ve özel günlerde yapılan geleneksel bir yemektir. Baharatlı pilavın badem ve tavukla zenginleştirilip ince bir hamurla kapatılmasıyla hazırlanır. Simgesel bir yanı vardır; hamur aileyi, içindeki malzemeler bereketi temsil eder. Gösterişli, geleneksel ve kutlamaların vazgeçilmez bir pilavıdır."
+        },
+        {
+            name: "Bilecik",
+            artifacts: [
+                {t: "Osmanlı Devleti'nin kuruluş döneminde önemli bir role sahip dervişlerden biri olan Kumral Abdal, Ertuğrul Gazi'nin sancaktarı ve Şeyh Edebalı'nın mürididir. Türbesi Bozüyük'e 2 kilometre, uzaklıkta, Kovalıca Köyü yolu üzerindedir."},
+                {t: "Orhan Gazi Camii", d: "Orhan Gazi Cami, 1392 senesinde Yıldırım Beyazıt tarafından inşa ettirilmiştir. Bölgenin önemli tarihi yapıları arasında yer alan cami, kare formda ve tek kubbeli olarak yaptırılmıştır. Yapının en dikkat çeken bölümü ise kurşun kullanılarak yapılan kubbesidir. Bu sebepten dolayı bölge halkı tarafından “Kurşunlu Cami” olarak da anılmaktadır.2. Abdülhamit döneminde birçok onarım ve bakımdan geçen camiye, sonrasında iki tane minare eklenmiştir. Bilecik’e geldiğinizde mutlaka görmeniz gereken önemli tarihi yapılar arasında yer almaktadır. Camiyi ücretsiz bir şekilde gün içerisinde ziyaret edebilirsiniz."},
+                {t: "Atatürk Köşkü", d: "1930 senesinde Mustafa Kemal Atatürk’ün silah arkadaşı tarafından inşa ettirilen yapı, bölgenin görülmeye değer önemli tarihi yapıları arasında yer almaktadır. Mustafa Kemal Atatürk’ün bölgeyi ziyaret ettiği dönemlerde sık sık konakladığı yerdir. Yapının etrafı çeşitli ağaçlar ile kaplıdır. Yıl boyunca birçok turist tarafından ziyaret edilmektedir."}
+            ],
+            dish: "Parmak Köftesi",
+            dishDesc: "Parmak Köftesi, özellikle Ege ve İç Anadolu bölgelerinde bilinen geleneksel bir köfte çeşididir. Uzun ince şekliyle “parmak” görünümündedir ve günlük ev yemeklerinde sık hazırlanır. Sade, pratik ve her yaştan insanın sevdiği bir lezzettir; bölgenin mütevazı ama doyurucu mutfak kültürünü yansıtır."
+        },
+        {
+            name: "Bingöl",
+            artifacts: [
+                {t: "Kığı Kalesi", d: " Bingöl’ün Kığı ilçesinde yer alan tarihi bir kaledir. Savunma amaçlı yapılmış olan bu kale, yüksek bir tepe üzerine inşa edilmiştir ve taş duvarlarıyla dikkat çeker."},
+                {t: "Buban Bacaları", d: "Türkiye’nin Bingöl ilinde yer alan doğal oluşumlardır. Genellikle volkanik faaliyetler sonucu oluşmuş, dik ve sivri kaya sütunları şeklindedir ve doğal güzellik olarak dikkat çeker."},
+                {t: "Sebiterian Kale", d: " Bingöl’ün Genç ilçesinde, Murat Nehri vadisinde yer alır ve tarihi Urartu dönemine kadar uzanır. Orta Çağ’da da kullanılmış olan kale, yapılan kazılarla ortaya çıkarılan duvarları ve buluntularıyla dikkat çeker ve I. Derece Arkeolojik Sit Alanı olarak korunmaktadır."}
+            ],
+            dish: "Harput Köftesi",
+            dishDesc: "Harput Köftesi, Elazığ’ın Harput yöresine özgü, ince bulgurla yapılan geleneksel bir köfte yemeğidir. Küçük yuvarlak köftelerin sade bir sosla birleşmesiyle oluşur. Bölgenin eski Harput mutfağını temsil eden hafif, besleyici ve sıkça aile sofralarında yer alan bir lezzettir."
+        },
+        {
+            name: "Bitlis",
+            artifacts: [
+                {t: "Şerefiye Külliyesi", d: "Bitlis'te XVI. yüzyılın ilk yarısında inşa edilen külliye. Bitlis şehir merkezinde Kışla ve Hasor derelerinin birleştiği yerde kurulmuştur. Kuzey-güney doğrultusunda sıralanan külliye binalarının doğu cepheleri dere kenarına ve caddeye, batı cephesi sarp bir şekilde yükselen kayalıklara bakmaktadır."},
+                {t: "Ahlat Sahil Kalesi", d: "Van Gölü kıyısında yükselen Ahlat Sahil Kalesi, Urartular dönemine aittir. Ahlat harabesinin güneyinde yer alan ve 1224 yılında yıkılan kale, İran seferinden dönen Kanuni Sultan Süleyman tarafından 1556 yılında yeniden yaptırılmıştır."},
+                {t: "Tatvan Kalesi", d: "Tatvan Kalesi, Urartuların merkezi yönetiminin yer aldığı Van Gölü havzasının batı sınırını korumak için inşa edilmiştir. Kalıntıları günümüze ulaşamamış, yıkılmış ve tahrip edilmiştir. Kaya mezarları da Urartu mimarisinin önemli örnekleridir. Bu mezarlar, doğal kayaların içine oyulmuş odalar şeklindedir."}
+            ],
+            dish: "Halise",
+            dishDesc: "Halise, Sivas ve çevresine özgü, buğday ile etin uzun süre birlikte pişirilmesiyle hazırlanan geleneksel bir yemektir. Oldukça yumuşak kıvamlı, besleyici ve tok tutucu bir yapısı vardır. Özellikle kış aylarında, düğünlerde ve kalabalık aile sofralarında yapılan, bölgenin sade ama güçlü mutfak geleneğini yansıtan özel bir lezzettir."
+        },
+        {
+            name: "Bolu",
+            artifacts: [
+                {t: "Yukarı Taşhan", d: "Yukarı Taşhan, Bayburt il merkezinde yer alan, Osmanlı döneminde inşa edilmiş tarihi bir kervansaray–han yapısıdır. Kesme taş malzemeyle yapılan yapı, avlu etrafına dizilmiş odalar ve revaklı bölümlerden oluşur. Ticaret yolları üzerinde konaklama ve depo amacıyla kullanılmıştır. Günümüzde restore edilerek kültürel ve turistik bir ziyaret alanı olarak değerlendirilmektedir."},
+                {t: "Gerede Keçi Kalesi", d: "Gerede’nin 5 km. kuzeyinde Arkut Dağı’nda etrafına hakim bir tepededir. Bithynialılar zamanından kalan kale, 1993 yılında restore edilmiştir. Kale hakkındaki rivayete göre şehre saldırı olduğunda halk mal ve hayvanlarıyla beraber kaleye sığınırlar ve kendilerini savunurlarmış. Yine böyle bir durumda kale etrafına yerleşen düşman gündüzleri kaleye saldırmakta fakat başarılı olamamaktaymış. Günlerce saldırılar devam etmiş ve kalede yiyecek sıkıntısı başlamış. Bir gece burada bulunan halk kaledeki tüm keçilerin boynuzlarında mum yakarak, kalenin dışına salmışlar. Bir anda büyük bir ordunun üzerlerine geldiğini sanan düşman oradan kaçıp dağılmış ve Geredeliler keçileri sayesinde düşmandan kurtulmuş. Kalenin ismi de buradan gelmekteymiş."}
+                 
+            ],
+            dish: "Abant Kebabı",
+            dishDesc: "Abant Kebabı, Bolu ve Abant yöresine özgü bir et yemeğidir. Et, sebze ve patlıcanın bir araya geldiği, bölgenin doğal ürünlerini öne çıkaran gösterişli bir lezzettir. Bolu’nun köklü aşçılık geleneğini yansıtır ve özellikle misafir sofralarında tercih edilir."
+        },
+        {
+            name: "Burdur",
+            artifacts: [
+                {t: "Sagalassos Antik Kenti", d: "Burdur’a konumlanan, Toros Dağları’nın güneye bakan Ağlasun ilçesinin vadisi yamaçlarında denizden 1450-1630 metre yükseklikte kurulu, ülkemizde saklı kalmış büyüleyici görüntüler sunan bir antik kenttir. Görsel etkileyiciliğinin yanında bıraktığı izlerle tarihimizi tanımada katkısı büyük…"},
+                {t: "Susuz Han", d: "Antalya-Burdur yolu üzerinde, Bucak İlçesi'ne 10 kilometre uzaklıkta Susuz Köyü içinde yer almaktadır. Anadolu Selçuklu Sultanı II. Gıyaseddin Keyhusrev döneminde (1237-1246) yapılmıştır. Susuz Han'ın sadece kapalı mekanı günümüze kadar korunarak gelebilmiştir. Taç kapının bulunduğu batı cephesi üzerinde kalan duvar ve tonoz izlerinden batı kesiminde bir avlusu olduğu anlaşılmaktadır. Hanın kapalı kısmı doğu-batı yönlü bir orta sahın ile bu sahnı enine dik kesen beş sahınlı bir yapı olarak planlanmıştır"},
+                {t: "Taş Oda Konağı", d: "17. yy'dan kalma Osmanlı sivil mimarisinin ve Türk-İslam eserlerinin örneklerinden biridir. Bina iki katlıdır. Birinci kat taş, ikinci kat ise kerpiç ve ahşap yapı malzemesi kullanılarak inşa edilmiştir. Birinci kata çıkışı sağlayan merdiven sahanlığının alt bölümünde bulunan çeşme kesme taş bloklar kullanılarak yapılmıştır. Evin zemin katında sivri kemerli ahırın yanında iki büyük, bir de küçük oda vardır. İkinci kattaki dikdörtgen biçimli sofanın güney ve batı cephesi boyunca odalar sıralanır. Sofanın çatı kısmı ahşap çıtalarla çakma tekniğinde yapılmıştır."}
+            ],
+            dish: "Gazel Böreği",
+            dishDesc: "Gazel Böreği, özellikle Bingöl ve çevresinde bilinen yöresel bir börektir. İnce açılmış yufkaların hafif malzemelerle birleştirilmesiyle ortaya çıkan sade ama karakteristik bir tattır. Genellikle çay saatlerinde ve günlük ev sofralarında tercih edilir; bölgenin mütevazı mutfak kültürünü temsil eder."
+        },
+        {
+            name: "Bursa",
+            artifacts: [
+                {t: "Yeşil Türbe", d: "I. Bayezid'in oğlu Mehmet Çelebi tarafından 1421 yılında yaptırılmıştır. Yeşil Külliye'nin bir parçası olan türbenin mimarı Hacı İvaz Paşa’dır. Bursa'nın sembolü hâline gelen yapı şehrin her yerinden görülebilecek bir konuma sahiptir. I. Mehmed sağlığında türbeyi yaptırmış, 40 gün sonra da ölmüştür. Türbede Çelebi Sultan Mehmet ile oğulları Şehzade Mustafa, Mahmut ve Yusuf ile kızları Selçuk Hatun, Sitti Hatun, Hafsa Hatun, Ayşe Hatun ve dadısı Daya Hatuna ait olmak üzere toplam 9 sanduka bulunmaktadır."},
+                {t: "Ulu Cami", d: "Orhan Gazi Parkı'nın bulunduğu geniş bir alana, Yıldırım Bayezid zamanında, 1396-1400 yılları arasında yapılmıştır. Osmanlı camileri arasında çok kubbeli anıtsal yapıların ilkidir. Ulu Cami’nin on iki büyük dört köşeli paye üzerine oturan yirmi kubbesi bulunmaktadır. Yıldırım Bayezid’in 1396 Niğbolu zaferinden sonra Ulu Cami inşaatına başlanmıştır. Caminin inşaatı bittikten sonra ilk namazı,  aralarında Yıldırım Bayezid, Molla Fenari, Emir Sultan’ın  da olduğu cemaate Somuncu Baba kıldırmıştır. Ulu Cami’nin ilk imamı, Mevlid’in yazarı Süleyman Çelebi'dir."},
+                {t: "Kozahan", d: "1491 yılında, II. Bayezid tarafından İstanbul'daki cami ve medresesine gelir sağlamak amacıyla yaptırılmıştır. Gazi Orhan Camii ile Ulu Camii arasındaki geniş bir alana kurulmuştur. Çoğunlukla kesme taş, yer yer tuğlanın da kullanıldığı han, iki katlı olup odalarının önü revaktır. Revak kısmı 40 beton kubbeden oluşmaktadır. Üst katta 50, alt katta 45 olmak üzere toplam 95 odası vardır. Üst katta bulunan odaların tamamı ipek ve ipek ürünleri satan dükkanlar olarak kullanılmaktadır. Üst katta güneye açılan bir kapısı ile alt katta Orhan Cami tarafına ve kuzeyinde kapalı çarşıya açılan kapıları vardır. Kuzeye açılan büyük taş kapısı firuze çinilerle süslüdür."}
+            ],
+            dish: "İskender Kebap",
+            dishDesc: "İskender, Bursa’ya özgü, Türkiye’nin en bilinen et yemeklerinden biridir. Tereyağı, yoğurt ve domates sosuyla servis edilen dönerin pide parçaları üzerine yerleştirilmesiyle oluşur. Bursa’nın köklü şehir mutfağını ve Osmanlı lezzet geleneğini temsil eden özel bir yemektir."
+        },
+        {
+            name: "Çanakkale",
+            artifacts: [
+                {t: "Truva Antik Kenti", d: "Odysseus'un Truva surlarını aşmak ve şehre gizlice girmek için yaptırdığı tahtadan at maketidir. Truva savaşı yaklaşık 10 yıldır sürmektedir. Askerler bıkkın ve yorgundur. Zekası sayesinde Athena tarafından da sevilen Odysseus'un aklına tahtadan bir at yapma fikri gelir."},
+                {t: "Aynalı Çarşı", d: "Çarşının kırmızı taştan yapılmış kapısı kemerlidir. Kemerin kilit taşı kabartma çiçek desenleriyle süslenmiştir. Kemerin üstünde yer alan kitabe çarşı hakkında bilgi veren en önemli belgedir. Osmanlıca, İbranice ve Fransızca olmak üzere üç dillidir. Osmanlıca kitabede günümüz Türkçesiyle şöyle yazmaktadır. Adaletliliği ile tanınan Sultan Gazi ikinci Abdülhamid efendimiz hazretlerinin lütuf ve sahip çıkmalarıyla kendine bağlı Musevi uyruğundan İlyo Halyo kullarının çabalarıyla yaptırılmış ve gönülde yer tutan çarşıdır."},
+                {t: "Assos Antik Kenti", d: "Bir liman şehri olmakla birlikte Assos, Ege Denizi kıyısından yaklaşık 238 metre yükseklikteki volkanik bir kayalık tepe ve etekleri üzerinde yer alır. Kentteki yapıların hemen hemen hepsi, işlemesi zor ama son derece dayanıklı bir taş olan volkanik andezit taşından inşa edilmiştir. Doğuda ve batıda iki ana girişi olan antik kent, güneye doğru uzanan teraslar üzerindeki yapı topluluklarından oluşmaktadır. Kentin etrafını çeviren surların önemli bir bölümü bugün hala ayaktadır. Assos’taki diğer kalıntılar arasında, kentin en yüksek bölgesinde yer alan akropolis üzerindeki Athena Tapınağı ile denize doğru inildikçe agora, gymnasium, tiyatro, kilise, hamamlar, bouleuterion ve nekropol yapıları sayılabilir."}
+            ],
+            dish: "Ovmaç Çorbası",
+            dishDesc: "Ovmaç Çorbası, özellikle Konya ve İç Anadolu yöresine ait geleneksel bir çorbadır. Un ve su karışımından elde edilen küçük hamur parçalarının çorbaya katılmasıyla bilinir. Sade, besleyici ve zahmetsiz olması nedeniyle günlük ev sofralarının karakteristik lezzetlerinden biridir."
+        },
+        {
+            name: "Çankırı",
+            artifacts: [
+                {t: "Tuz Mağarası", d: "Tuzdan yer yer sarkıt dikitler oluşmuştur. 6–8 m yüksekliğindeki galerilerin alanı 800 dönüm ve uzunluğu 8 km'ye ulaşmıştır. Galerilerde tuzdan yapılmış heykeller sergilenmektedir. Tuz Mağarası son yıllarda dünyadaki diğer örnekleri gibi turizme kazandırılmaya çalışılmaktadır"},
+                {t: "Çankırı Kalesi", d: "Çankırı Kalesi şehrin kuzeyinde küçük bir tepe üzerinde kurulmuştur. Romalılar, Bizanslılar, Danişmentliler, Selçuklular ve Osmanlılar dönemlerinde sağlamlığıyla ünlü olan kale geçen yüzyıla kadar iskan edilmiş olup yapıdan zamanımıza birkaç sur kalıntısından başka bir şey kalmamıştır.  Dörtgen planlı olan kalenin surları moloz taş ve tuğla karışımıdır. Eteklerinde bulunan dereden itibaren yüksekliği 150 metre kadardır. Kale içinde Roma Dönemi'nden kalma kaya mezarı, iskan kalıntıları ve pişmiş toprak kap parçaları ile Çankırı Fatihi Emir Karatekin Bey'in türbesi bulunmaktadır. Geçmiş yıllarda ağaçlandırılan kale,  ziyaretgah ve mesire yeri olarak kullanılmaktadır."},
+                {t: "Ödek Köyü", d: "Çankırı Şabanözü’ndeki Ödek Köyü, küçük ve sakin bir köy. Geçmişte Hititlerden Bizans’a kadar birçok medeniyet burada yaşamış. Bu yüzden köyün yakınlarında eski bir kale harabesi bulunuyor ama günümüzde sadece kalıntı hâlinde. Köy yüksek bir yerde, temiz havasıyla biliniyor ve bir de küçük göleti var."}
+            ],
+            dish: "Çullama",
+            dishDesc: "Çullama, özellikle Gaziantep ve çevresinde bilinen yöresel bir yemektir. Et veya tavuk suyuyla hazırlanan, ekmeklerin ya da hamur parçalarının yumuşatılarak sunulduğu sade ve doyurucu bir lezzettir. Geleneksel sofralarda, özellikle kış aylarında sık tercih edilir ve bölgenin mütevazı ama köklü mutfak kültürünü yansıtır."
+        },
+        {
+            name: "Çorum",
+            artifacts: [
+                {t: "Hattuşa", d: "Hititler’in başkenti Hattuşa, Çorum’un Boğazkale ilçesinde yer almaktadır. 1986 yılında UNESCO “Dünya Miras Listesi”ne alınan Hattuşa (Boğazköy), Hitit İmparatorluğunun başkenti olarak Anadolu’da yüzyıllar boyunca önemli bir merkez olmuştur."},
+                {t: "Yazılıkaya", d: "Boğazköy'de yer alan bir Hitit açık hava tapınağıdır. Milattan önce on üçüncü yüzyılda yapılmış olan bu tapınak, Boğazköy'den iki kilometre uzaklıkta bulunan antik yerleşkenin sınırları içine inşa edilmiştir."},
+                {t: "İskilip Kalesi", d: "İlçe merkezinde bulunan ve Osmanlı Dönemi'ne tarihlenen İskilip Kalesi'nin üç yanı sarp kayalık olup, sadece kuzey-batıdan çıkış mümkündür. Kalenin inşa edildiği sarp kayalığın eteklerinde Roma Dönemi'ne ait kaya mezarları bulunmaktadır."}
+            ],
+            dish: "Leblebi",
+            dishDesc: "Leblebi, özellikle Çorum’un simgesi haline gelmiş geleneksel bir atıştırmalıktır. Nohudun özel bir kavurma işlemiyle hazırlanması sonucu ortaya çıkar. Hafif, taşınabilir ve uzun süre dayanıklı olmasıyla bilinir. Çorum’da sadece bir yiyecek değil, şehrin kültürel kimliğini temsil eden önemli bir üründür."
+        },
+        {
+            name: "Denizli",
+            artifacts: [
+                {t: "Pamukkale Travertenleri", d: "Pamukkale; antik çağlardan beri çok önemli kültürlerin merkezi olan, şifalı kaplıcaları ile ünlü bir yerleşim yeridir. Kalsiyum oksit içeren termal suların oluşturduğu travertenleriyle ünlü Pamukkale, dünyanın sayılı doğal alanlarındandır."},
+                {t: "Kaleiçi Çarşısı", d: "Denizli’nin ilk kurulduğu yer olarak tarih sahnesine çıkmıştır. Kalenin yapım tarihi olarak 1243-1250 yılları olarak gösterilse de Laodikya’daki depremlerden kaçan halkın buralara yerleşmeye başladığı ve yapılan kazılarda Roma ve Bizans dönemine ait kalıntıların bulunması, depremlerde yıkılan kale ya da benzeri bir yapının malzemesinin kullanılarak tekrar yapıldığı anlaşılmaktadır.Kaleiçi şu an çarşı olarak kullanılmakta tekstil, ayakkabı, bakır ve demir el sanatları gibi ürünlerin satıldığı Denizli’nin en eski çarşısı olma özelliğini devam ettirmektedir"},
+                {t: "Akhan Kervansarayı", d: "Denizli Akhan Kervansarayı, 13. yüzyılda Anadolu Selçukluları tarafından, tarihi İpek Yolu güzergâhı üzerinde inşa edilmiş bir kervansaraydır. Yolcuların ve ticaret kervanlarının konaklaması için yapılan yapı; büyük bir avlu, kapalı barınak bölümü ve taş odalardan oluşur. Kesme taş mimarisi ve anıtsal taç kapısıyla dikkat çeker. Günümüzde restore edilerek turizme ve kültürel kullanıma açılmış önemli bir Selçuklu eseridir."}
+            ],
+            dish: "Tandır Kebabı",
+            dishDesc: "Tandır Kebabı, Denizli’nin en ünlü yöresel yemeğidir. Kuzu etinin kendi yağıyla uzun sürede pişerek çok yumuşak bir kıvam almasıyla tanınır. Şehrin mutfak kültüründe özel bir yere sahiptir ve özellikle misafir ağırlamada tercih edilir. Sadelik ve doğal lezzet ön plandadır."
+        },
+        {
+            name: "Diyarbakır",
+            artifacts: [
+                {t: "Diyarbakır Surları", d: "Surların yapımına başlandığı tarih kesin olarak bilinmemekle birlikte MÖ 3000-2500 yılları arasında Hurriler dönemine kadar uzandığı düşünülmektedir. Ancak, surlar günümüzdeki şeklini 349 yılında Roma İmparatoru II. Constantius zamanında almıştır."},
+                {t: "On Gözlü Köprü", d: "Köprünün bugün ayakta görülebilen kısımlarının 1065 tarihinde Mervaniler döneminde Übeyd oğlu Yusuf isimli bir mimar tarafından inşa edildiği üzerindeki kitabeden anlaşılmaktadır. Kesme bazalt taştan 10 gözlü olarak inşa edilmiştir."},
+                {t: "Dört Ayaklı Minare", d: "Minare, Diyarbakır'ın en önemli anıtsal yapılarından biridir. Halk arasında Dört Ayaklı Minare olarak adlandırılan bu yapının her bir sütununun bir İslam mezhebini temsil ettiği yorumlanmaktadır. Yekpare taş sütun üzerinde dört köşeli olarak inşa edilmiş olan yapı, Anadolu'nun tek dört ayaklı minare örneğidir."}
+            ],
+            dish: "Meftune",
+            dishDesc: "Meftune, Diyarbakır’ın en bilinen ekşili sebze–et yemeklerinden biridir. Patlıcan, kabak ve sarımsağın sumak suyuyla birleştiği yöresel bir tarzdır. Güçlü aromasıyla misafir sofralarında önemli bir yere sahiptir."
+        },
+        {
+            name: "Düzce",
+            artifacts: [
+                {t: "Ceneviz Kalesi", d: "Ceneviz Ticaret Yolu üzerindeki önemli duraklardan biridir. UNESCO, 2013'te kaleyi Dünya Mirası Geçici Listesi'ne dahil etmiştir."},
+                {t: "Antik Su Kemeri", d: "Antik kent Prusias ad Hypium'a olan uzaklığı 10 km olan su kemerlerinin uzunluğu 160 m, yüksekliği yaklaşık 20 m. civarındadır."},
+                {t: "Antik Tiyatro", d: "Eski adı Kieros olan bu kentin tiyatrosunun yakınlarında akropol, su kemerleri, atlı kapı ve uzantısı surlar, batı surları, hamam ve Roma Köprüsü gibi önemli yapılar bulunmaktadır. Prusias ad Hypium Antik Kenti Tiyatrosu’nda yapılmakta olan kazı çalışmalarında, Roma, Bizans ve Osmanlı dönemlerine ait kalıntılar ortaya çıkmıştır."}
+            ],
+            dish: "Muhlama",
+            dishDesc: "Muhlama, Düzce ve Batı Karadeniz mutfağında önemli bir yere sahip geleneksel bir yemektir. Tereyağı ve bölgeye özgü peynirlerin mısır unuyla birleşmesiyle oluşur. Sıcak, uzayan peynir dokusuyla bilinir ve kahvaltı sofralarının vazgeçilmezidir. Bölgenin süt ürünleri kültürünü yansıtır."
+        },
+        {
+            name: "Edirne",
+            artifacts: [
+                {t: "Meriç Köprüsü", d: "Sultan II. Mahmut’un Edirne ziyareti sırasında bu ahşap köprünün kâgir olarak yeniden inşasına karar verilmiş ancak 1833 (H:1249) yılında inşasına başlanan köprü mali nedenler ve sultanın ölümü nedeniyle yarım kalmıştır. Bugünkü köprü, oğlu Sultan Abdülmecit tarafından 1842-1847 (H. 1258-1263) yılları arasında inşa edilmiş olup mimarı belli değildir. Yapının inşasına ilişkin kitabelerden ilki II. Mahmud dönemine ait olup Pertev Paşa tarafından yazılan bir tamir kitabesidir. İkincisi ise şair Ziver Bey’in talik hattıyla yazılan Sultan Abdülmecid dönemindeki yeniden inşa kitabesidir. Bu kitabenin Yunanlıların Edirne’yi işgali sırasında yok edildiği bilinmektedir. Günümüzde ise bu kitabenin yerinde Hattat Mustafa Uğur tarafından aslına uygun olarak yazılan 1966 yılına ait bir başka kitabe yer almaktadır."},
+                {t: "Enez Kalesi", d: "Antik Çağ'da Akropol denilen yüksek bir tepede olan Enez Kalesi, Balkanlardan gelen barbar akınlarını önlemek amacıyla yapılmıştır. Kalenin yapım tarihi kesin olmamakla birlikte, duvarlarındaki devşirme yapı malzemeleri Bizans öncesi yapıldığına işaret etmektedir. MS VI. yüzyılda Doğu Roma İmparatorlarından Lustinianus'un kaleyi onarmak için talimat verdiği kaynaklarda geçmektedir."},
+                {t: "Hıdırlık Tabyası", d: "Edirne’de ilk istihkâm (savunma amacıyla arazi üzerinde yapılan her türlü yapı) inşaatlarına, 1829 yılındaki Rus işgali karşısında Divan-ı Hümayun tercümanı Hoca İshak Efendi’nin nezareti altında başlanmıştır. İnşa edilen bu yapılardan en önemlilerinden birisi I. Balkan Savaşı’nda da kullanılan Hıdırlık Tabyası’dır."}
+            ],
+            dish: "Bulgur Çorbası",
+            dishDesc: "Bulgur Çorbası, özellikle İç Anadolu ve Güneydoğu Anadolu bölgelerinde yaygın bir geleneksel çorbadır. Bulgurun sade malzemelerle birleştiği, besleyici ve doyurucu bir yapıya sahiptir. Köy mutfağının pratikliğini ve bulgurun bölgedeki temel besin değerini yansıtır. Günlük ev sofralarında sık tüketilen mütevazı bir lezzettir."
+        },
+        {
+            name: "Elazığ",
+            artifacts: [
+                {t: "Harput Ulu Cami", d: "Harput Ulu Camii, Elazığ’ın Harput Mahallesi’nde yer alan ve Anadolu’daki en eski Türk camilerinden biri olarak kabul edilen tarihi bir yapıdır. 12. yüzyılda Artuklu Beyliği döneminde inşa edilmiştir. Kare planlı ve tek kubbeli olan cami, kesme taş işçiliğiyle dikkat çeker. Özellikle minaresi eğik yapısıyla tanınır; bu nedenle “Anadolu’nun Pisa Kulesi” olarak da anılır. Zamanla çeşitli onarımlar görmüş olsa da özgün mimari özelliklerini büyük ölçüde korumuştur. Bugün Harput Ulu Camii, hem Elazığ’ın tarihî kimliğini yansıtan önemli bir ibadet yeri hem de Anadolu’daki erken dönem Türk-İslam mimarisinin değerli örneklerinden biri olarak varlığını sürdürmektedir."},
+                {t: "Kömürhan Köprüsü", d: "Kömürhan Köprüsü, Elazığ ile Malatya arasında Fırat Nehri üzerinde yer alan ve Türkiye’nin en önemli mühendislik yapılarından biridir. İlk köprü 1986 yılında yapılmış, 2021’de ise modern mimarisiyle dikkat çeken yeni Kömürhan Köprüsü hizmete açılmıştır. Tek pilonlu ve eğik askılı sistemle inşa edilen köprü, 660 metre uzunluğunda olup 24 metre genişliğe sahiptir. Bu özelliğiyle dünyada kendi sınıfında sayılı örneklerden biridir. Hem Elazığ’ı Malatya’ya bağlayan ana ulaşım hattı üzerinde bulunması hem de estetik görünümüyle bölgenin simgesi haline gelmiştir. Bugün Kömürhan Köprüsü, Doğu Anadolu’nun ulaşım ağında kritik bir rol oynarken aynı zamanda modern Türk mühendisliğinin gurur verici eserlerinden biri olarak varlığını sürdürmektedir."},
+                {t: "Palu Ermeni Kilisesi", d: "Palu Surp Lusavoriç Kilisesi, Elazığ’ın Palu ilçesinde yer alan ve 19. yüzyılda inşa edilmiş önemli bir Ermeni kilisesidir. Osmanlı döneminde bölgede yaşayan Ermeni cemaatinin ibadet yeri olarak kullanılmıştır. Mimari açıdan taş işçiliğiyle dikkat çeken yapı, dikdörtgen planlıdır ve büyük ölçüde sade bir üsluba sahiptir. Zamanla harap olmuş, günümüzde ise duvarlarının bir kısmı ayakta kalmış durumdadır. Kilise, hem Palu’nun çok kültürlü tarihini yansıtan bir örnek hem de bölgedeki Ermeni mimarisinin izlerini taşıyan değerli bir miras olarak kabul edilmektedir."}
+            ],
+            dish: "Keledoş",
+            dishDesc: "Doğu Anadolu mutfağıyla özdeşleşen kelecoş yemeği, Iğdır, Van, Elazığ ve Sivas yörelerinde sık sık tüketilir. Nohut, fasulye, yeşil mercimek ve buğday ile hazırlanan kelecoş yemeğinin yapımında, kuzu eti de kullanılır. Özellikle kış aylarında tercih edilen kelecoş, pul biberli yağ ile birlikte servis edilir."
+        },
+        {
+            name: "Erzincan",
+            artifacts: [
+                {t: "Kemah Kalesi", d: "Kemah Kalesi, Erzincan’ın Kemah ilçesinde yer alan ve Anadolu’nun en eski kalelerinden biri olarak bilinen tarihi bir yapıdır. Kökeni Urartular dönemine kadar uzanır, Roma ve Bizans dönemlerinde de kullanılmış, özellikle Selçuklular zamanında büyük önem kazanmıştır. Yüksek bir kayalık üzerinde kurulan kale, Fırat Nehri’ne hâkim konumuyla stratejik bir savunma noktası olmuştur. İçinde su sarnıçları, depolar ve çeşitli yapı kalıntıları bulunur. Osmanlı döneminde de kullanılmış olan Kemah Kalesi, bugün büyük ölçüde harap durumda olsa da ayakta kalan surlarıyla Erzincan’ın tarihî kimliğini yansıtan önemli bir miras olarak varlığını sürdürmektedir."},
+                {t: "Sultan Melik Türbesi", d: "Sultan Melik Türbesi, Erzincan’ın Kemah ilçesinde Kemah Kalesi’nin içinde yer alan ve 12. yüzyılda Saltuklu hükümdarı Melik Gazi için yapılmış önemli bir anıt mezardır. Anadolu’daki en eski Türk-İslam türbelerinden biri olarak kabul edilir. Kare planlı ve kesme taşla inşa edilen yapı, üzerindeki sekizgen kasnak ve konik külahıyla dikkat çeker. Mimari özellikleriyle Selçuklu dönemi türbe geleneğinin erken örneklerinden biridir. Zamanla çeşitli onarımlar görmüş olsa da özgün yapısını büyük ölçüde korumuştur. Bugün Sultan Melik Türbesi, hem Kemah Kalesi’nin tarihî dokusunu tamamlayan bir unsur hem de Anadolu’daki Türk mimarisinin gelişimini yansıtan değerli bir miras olarak varlığını sürdürmektedir."},
+                {t: "Gülalibe Camii", d: "Gülalibe Camii, Aydın’ın Koçarlı ilçesinde yer alan ve Osmanlı döneminde inşa edilmiş küçük ölçekli bir ibadet yapısıdır. Kare planlı ve tek kubbeli olarak tasarlanmış olan cami, kesme taş ve tuğla kullanılarak yapılmıştır. İç mekânında ahşap işçiliği dikkat çekerken mihrap ve minber dönemin karakteristik özelliklerini taşır. Zamanla çeşitli onarımlar görmüş olsa da özgün mimari yapısını büyük ölçüde korumayı başarmıştır. Bugün hâlâ ibadete açık olan Gülalibe Camii, Koçarlı’nın tarihî dokusunu tamamlayan ve Osmanlı taşra mimarisinin sade örneklerinden biri olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Kahküllü Pilav",
+            dishDesc: "Kahküllü pilav, Doğu Anadolu ve Güneydoğu Anadolu’da bilinen geleneksel bir pilav türüdür. Pirinç veya bulgurla yapılır; üzerine kızdırılmış tereyağı ve un (kahkül) dökülerek servis edilir. Doyurucu ve sade bir yöresel yemektir."
+        },
+        {
+            name: "Erzurum",
+            artifacts: [
+                {t: "Üç Kümbetler", d: "Üç Kümbetler, Erzurum’un Yakutiye ilçesinde yer alan ve Anadolu’daki en önemli türbe topluluklarından biridir. 12. ve 14. yüzyıllar arasında Selçuklu ve Saltuklu dönemlerinde inşa edilmiştir. Üç ayrı kümbetten oluşan yapılar topluluğu, taş işçiliği ve mimari süslemeleriyle dikkat çeker. En büyük kümbet Saltuklu hükümdarı Emir Saltuk’a aittir; diğer iki kümbetin kime ait olduğu kesin olarak bilinmemektedir. Kümbetler sekizgen planlı, konik külahlı yapılarıyla Selçuklu türbe mimarisinin karakteristik özelliklerini taşır. Zamanla çeşitli onarımlar görmüş olsa da özgün mimari detaylarını büyük ölçüde korumuştur. Bugün Üç Kümbetler, Erzurum’un tarihî kimliğini yansıtan ve şehrin simgelerinden biri olarak varlığını sürdürmektedir."},
+                {t: "Aziziye Tabyası", d: "Aziziye Tabyası, Erzurum’da yer alan ve Osmanlı-Rus Savaşı sırasında büyük önem taşıyan bir savunma yapısıdır. 19. yüzyılda Sultan Abdülaziz döneminde inşa edilen tabya, Erzurum’u kuzeyden gelecek saldırılara karşı korumak amacıyla yapılmıştır. 1877-1878 Osmanlı-Rus Savaşı’nda halkın da katıldığı kahramanca savunma ile tarihe geçmiştir. Özellikle Nene Hatun’un öncülüğünde Erzurum halkının tabyayı savunması, Türk tarihinin en önemli direnişlerinden biri olarak kabul edilir. Mimari olarak kalın taş duvarları, mazgalları ve top yerleriyle dikkat çeken yapı, bugün hâlâ ayakta olup Erzurum’un tarihî kimliğini yansıtan bir anıttır. Aziziye Tabyası, hem Osmanlı askeri mimarisinin bir örneği hem de halkın direniş ruhunu simgeleyen bir mekân olarak varlığını sürdürmektedir."},
+                {t: "Bakırcı Camii", d: "Bakırcı Camii, Erzurum’un Yakutiye ilçesinde, Bakırcı Mahallesi’nde yer alan ve 1720 yılında Bakırcı Hacı Mustafa’nın vasiyeti üzerine inşa edilmiş Osmanlı dönemi eseridir. Kare planlı ve tek kubbeli olarak kesme taşla yapılmış, son cemaat yeri dört sütunun taşıdığı üç kubbeli bölümden oluşmuştur. Giriş kapısı üzerinde Ketencizade Rüştü tarafından yazılmış 38 mısralık talik kitabe bulunur. Minaresi kırmızı taşlardan yapılmış olup şerefe altında mukarnas bezemeleri dikkat çeker. 1902’de Osman Efendi tarafından onarılan cami, bugün hâlâ ayakta olup Erzurum’un Osmanlı taşra mimarisini yansıtan önemli bir ibadet yapısıdır."}
+            ],
+            dish: "Cağ Kebabı",
+            dishDesc: "Cağ kebabı, Erzurum yöresine ait geleneksel bir kebaptır. Terbiyeli kuzu etinin yatay şişte odun ateşinde pişirilmesiyle hazırlanır. Dilimlenerek cağ adı verilen şişlerle servis edilir."
+        },
+        {
+            name: "Eskişehir",
+            artifacts: [
+                {t: "Yunus Emre Türbesi", d: "Yunus Emre Türbesi, Eskişehir’in Mihalıççık ilçesine bağlı Yunus Emre Köyü’nde yer alan ve Türk tasavvuf şiirinin en önemli isimlerinden Yunus Emre’ye atfedilen anıt mezardır. 13. yüzyılda yaşamış olan Yunus Emre, Anadolu’da Türkçe şiirleriyle halkın gönlünde derin izler bırakmış, hoşgörü ve sevgi anlayışını yaymıştır. Türbe sade bir mimariye sahiptir; kesme taşla yapılmış, kare planlı ve üzeri kubbe ile örtülmüştür. Çevresinde Yunus Emre’ye ait olduğu düşünülen mezar taşları ve küçük yapılar da bulunur. Bugün türbe, hem bir ziyaretgâh hem de Yunus Emre’nin sevgi ve insanlık mesajını yaşatan manevi bir merkez olarak varlığını sürdürmektedir."},
+                {t: "Hafız Ahmet Efendi Konağı", d: "Hafız Ahmet Efendi Konağı, Eskişehir’in Odunpazarı ilçesinde yer alan ve 19. yüzyıl Osmanlı sivil mimarisinin özgün örneklerinden biridir. Geleneksel Türk evi planına sahip olan konak, ahşap ve kerpiç malzeme kullanılarak inşa edilmiştir. İki katlı yapının alt katı genellikle hizmet ve depo alanı olarak düzenlenmiş, üst kat ise yaşam alanı olarak kullanılmıştır. İç mekânında ahşap işçiliği, tavan süslemeleri ve dolap nişleri dikkat çeker. Zamanla çeşitli restorasyonlar görmüş olan konak, bugün Odunpazarı’nın tarihî dokusunu yansıtan önemli bir kültürel miras olarak ayakta durmaktadır."},
+                {t: "Seyit Battal Gazi Külliyesi", d: "Seyit Battal Gazi Külliyesi, Eskişehir’in Seyitgazi ilçesinde yer alan ve Anadolu’nun en önemli dini-tarihi yapılarından biridir. 13. yüzyılda Anadolu Selçukluları tarafından inşa edilen külliye, İslam kahramanı Battal Gazi’nin türbesini merkez alır. Külliye; türbe, cami, medrese, imaret, derviş hücreleri ve çeşitli ek yapılardan oluşur. Mimari açıdan Selçuklu taş işçiliği ve sade üslubu ile dikkat çeker. Zamanla Osmanlı döneminde de onarımlar görmüş ve genişletilmiştir. Bugün hem bir ibadet ve ziyaret mekânı hem de Anadolu’daki Türk-İslam mimarisinin gelişimini yansıtan önemli bir kültürel miras olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Bıt Bıt Çorbası",
+            dishDesc: "Bıt bıt çorbası, Türkiye’nin Eskişehir yöresine ait geleneksel bir çorbadır. İçinde küçük kıymalı bulgur köfteleri, yoğurtlu terbiyeli çorba ve bazen nohut bulunur; üzerine tereyağı, salça ve nane gezdirilerek servis edilir. Oldukça doyurucu ve lezzetli bir yerel çorbadır."
+        },
+        {
+            name: "Gaziantep",
+            artifacts: [
+                {t: "Bakırcılar Çarşısı", d: "Bakırcılar Çarşısı, Gaziantep şehir merkezinde yer alan ve kentin en canlı, en otantik alışveriş noktalarından biridir. Osmanlı döneminden bu yana bakırcılık geleneğinin sürdüğü çarşı, dar sokakları boyunca sıralanmış dükkânlarda bakır işçiliğinin en güzel örneklerini sergiler. El yapımı cezveler, sahanlar, tabaklar, sürahiler ve dekoratif eşyalar ustaların çekiç sesleri eşliğinde üretilir. Çarşı, yalnızca alışveriş yapılan bir yer değil, aynı zamanda Gaziantep’in kültürel kimliğini ve yüzyıllardır süregelen zanaatkârlık geleneğini yansıtan bir merkezdir. Bugün Bakırcılar Çarşısı, hem yerli halkın hem de turistlerin uğrak noktası olarak varlığını sürdürmekte, Gaziantep’in tarihî dokusunu canlı tutmaktadır."},
+                {t: "Naib Hamamı", d: "Naib Hamamı, Gaziantep şehir merkezinde yer alan ve Osmanlı döneminde inşa edilmiş önemli bir hamamdır. 16. yüzyılda yaptırıldığı bilinen yapı, klasik Osmanlı hamam mimarisinin özelliklerini taşır. Çifte hamam olarak düzenlenmiş olup kadınlar ve erkekler için ayrı bölümleri vardır. Kesme taşla inşa edilen hamamda soyunmalık, ılıklık ve sıcaklık bölümleri bulunur; kubbelerindeki göbek taşları ve ışıklandırma amaçlı küçük pencereler dikkat çeker. Zamanla çeşitli restorasyonlar görmüş olan Naib Hamamı, bugün hâlâ ayakta olup Gaziantep’in tarihî dokusunu yansıtan kültürel bir miras olarak kabul edilmektedir."},
+                {t: "Büdeyri Hanı", d: "Büdeyri Hanı, Gaziantep şehir merkezinde yer alan ve Osmanlı döneminde inşa edilmiş önemli bir ticaret hanıdır. 17. yüzyılda yapılan han, dönemin ticaret hayatında tüccarların konaklama ve mallarını depolama ihtiyaçlarını karşılamak amacıyla kullanılmıştır. Kesme taşla inşa edilen yapı, avlu etrafında sıralanmış odalarıyla klasik Osmanlı han mimarisinin özelliklerini taşır. Zamanla çeşitli restorasyonlar görmüş olan han, bugün Gaziantep’in tarihî dokusunu yansıtan kültürel bir mekân olarak varlığını sürdürmektedir. Büdeyri Hanı, hem Osmanlı ticaret mimarisinin özgün bir örneği hem de Gaziantep’in tarihî kimliğini tamamlayan değerli bir miras olarak kabul edilmektedir."}
+            ],
+            dish: "Antep Kebabı",
+            dishDesc: "Antep kebabı, Gaziantep yöresine ait geleneksel bir kebaptır. Zırhla çekilmiş kuzu eti ve baharatlarla hazırlanır, şişte mangalda pişirilir. Genellikle lavaş ve közlenmiş sebzelerle servis edilir."
+        },
+        {
+            name: "Giresun",
+            artifacts: [
+                {t: "Meryem Ana Manastırı", d: "Meryem Ana Manastırı, Trabzon’un Maçka ilçesinde Altındere Vadisi’nde yer alan ve halk arasında Sümela Manastırı olarak bilinen tarihî yapıdır. 4. yüzyılda Bizans İmparatoru I. Theodosius döneminde kurulduğu kabul edilir. Karadeniz’in sarp kayalıkları üzerine inşa edilen manastır, hem mimarisi hem de doğal çevresiyle dikkat çeker. İçinde kilise, şapel, öğrenci odaları, kütüphane ve mutfak gibi bölümler bulunur. Duvarlarında yer alan freskler, İncil’den sahneleri tasvir eder ve Bizans sanatının önemli örnekleri arasında sayılır. Yüzyıllar boyunca Ortodoks dünyası için kutsal bir merkez olan manastır, Osmanlı döneminde de varlığını sürdürmüştür. Bugün restore edilmiş bölümleriyle ziyaretçilere açık olan Meryem Ana Manastırı, hem tarihî hem de dini açıdan büyük bir öneme sahip kültürel miras olarak varlığını sürdürmektedir."},
+                {t: "Tirebolu Kalesi", d: "Tirebolu Kalesi, Giresun’un Tirebolu ilçesinde, Karadeniz kıyısında yer alan tarihî bir yapıdır. Antik dönemde Tripolis adıyla bilinen yerleşimin en önemli savunma noktası olarak kullanılmıştır. Kale, denize doğru uzanan bir yarımada üzerinde kurulmuş olup stratejik konumuyla dikkat çeker. Bizans döneminde inşa edildiği, daha sonra Cenevizliler ve Osmanlılar tarafından da kullanıldığı bilinmektedir. Kesme taşla yapılmış surları ve burçları günümüze kadar ulaşmıştır. Bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle Tirebolu’nun tarihî kimliğini yansıtan önemli bir miras olarak varlığını sürdürmektedir."},
+                {t: "Seyyid Vakkas Türbesi", d: "Seyyid Vakkas Türbesi, Sivas şehir merkezinde yer alan ve Anadolu’nun en eski Türk-İslam türbelerinden biri olarak kabul edilen tarihî bir yapıdır. Türbenin, Hz. Ali’nin kumandanlarından Seyyid Vakkas’a ait olduğu rivayet edilir. Yapı, Selçuklu döneminde inşa edilmiş olup kare planlıdır ve üzeri kubbe ile örtülmüştür. Kesme taşla yapılmış olan türbenin iç kısmında sade bir mimari anlayış hâkimdir. Zamanla çeşitli onarımlar görmüş olsa da özgün yapısını büyük ölçüde korumuştur. Bugün Seyyid Vakkas Türbesi, hem dini bir ziyaretgâh hem de Sivas’ın tarihî kimliğini yansıtan önemli bir kültürel miras olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Mendek Çorbası",
+            dishDesc: "Mendek çorbası, Doğu Karadeniz’de özellikle Giresun yöresine ait geleneksel bir çorbadır. İlkbaharda toplanan mendek adlı yabani ot, pirinç, kuru fasulye ve mısır unu ile yapılır. Besleyici ve yöreye özgü bir lezzettir."
+        },
+        {
+            name: "Gümüşhane",
+            artifacts: [
+                {t: "Kov Kalesi", d: "Kov Kalesi, Gümüşhane’nin merkez ilçesine bağlı Esenyurt köyü yakınlarında yer alan ve Doğu Karadeniz’in en önemli tarihî savunma yapılarından biridir. 14. yüzyılda Trabzon Komnenosları tarafından inşa edildiği kabul edilen kale, sarp bir tepe üzerinde kurulmuş olup stratejik konumuyla çevreye hâkimdir. Kesme taşla yapılmış surları ve burçları günümüze kadar ulaşmıştır. Kale, Osmanlı döneminde de kullanılmış ve bölgenin güvenliğinde önemli rol oynamıştır. Bugün büyük ölçüde harap durumda olsa da ayakta kalan bölümleriyle Gümüşhane’nin tarihî kimliğini yansıtan değerli bir miras olarak varlığını sürdürmektedir."},
+                {t: "Olucak Manastırı", d: "Olucak Manastırı, Gümüşhane’nin Olucak köyünde 1350’de inşa edilmiş Bizans dönemi yapısıdır. Aziz John Prodromos’a adanmış olan manastır dikdörtgen planlıdır, kesme taşla yapılmıştır ve içinde şapel ile küçük odalar bulunur. 1859’da büyük bir onarım görmüş, 2009’da arkeolojik sit alanı ilan edilmiştir. Bugün hâlâ ayakta olup bölgenin en sağlam tarihî miraslarından biri olarak kabul edilmektedir."},
+                {t: "Santa Harabeleri", d: "Santa Harabeleri, Gümüşhane’nin Dumanlı köyü yakınlarında yer alan ve 17. yüzyılda kurulduğu bilinen tarihî bir yerleşimdir. Rum Ortodoks toplulukları tarafından kurulan bu köy, zamanında yedi mahalleden oluşmuş ve her mahallede birer kilise inşa edilmiştir. Taş mimarisiyle dikkat çeken yapılar arasında konutlar, çeşmeler ve dini yapılar bulunur. 1923’teki mübadele ile bölgedeki Rum halkının ayrılmasının ardından yerleşim terk edilmiş ve zamanla harabe hâline gelmiştir. Bugün Santa Harabeleri, Gümüşhane’nin kültürel mirasını yansıtan, doğa ile iç içe geçmiş tarihî bir alan olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Fıtfıt Haşılı",
+            dishDesc: "Fıtfıt haşılı, Gümüşhane yöresine ait geleneksel bir bulgur-yoğurt yemeğidir. Pilavlık bulgur süzme yoğurt ve suyla pişirilir, üzerine eritilmiş tereyağı dökülerek servis edilir. Oldukça doyurucu ve yöresel bir lezzettir."
+        },
+        {
+            name: "Hakkâri",
+            artifacts: [
+                {t: "Kaya Resimleri", d: "Hakkâri'nin batısındaki Gevaruk ve Tirşin yaylalarında M.Ö. 6.000-1.000 yıllarına tarihlenen binlerce kaya resmi bulunmaktadır. Bu açık hava müzesindeki stilize edilmiş tasvirler; özellikle dağ keçileri, bizonlar ve av sahneleri başta olmak üzere, bölgenin antik dönemdeki zengin av hayvanları hakkında değerli bilgiler sunar."},
+                {t: "Dev Evleri (Dirheler)", d: "Hakkari'nin yüksek rakımlı yaylalarında, özellikle de Cilo Dağları ve çevresinde bulunan Dirheler veya Dev Evleri olarak adlandırılan yapılar, bölgenin gizemli ve zengin tarihine ışık tutan önemli arkeolojik kalıntılardır. Bu yapılar, hem mimari özellikleri hem de bulundukları konum itibarıyla dikkat çekmektedir.Dirheler'in kesin yapım tarihi hakkında net bir bilgi bulunmamaktadır. Ancak, yapılan araştırmalar ve bölgedeki diğer arkeolojik buluntular, bu yapıların tarih öncesi dönemlere kadar uzandığını göstermektedir. Bölgedeki yerel inanışlara göre, bu yapıların devler tarafından inşa edildiğine inanılmaktadır. Bu nedenle, Dev Evleri olarak da adlandırılmaktadırlar.Yapıların inşasında, bölgede bol miktarda bulunan taşlar kullanılmıştır. Taşlar, özenle işlenerek üst üste yığılmış ve harç kullanılmadan inşa edilmiştir."},
+                {t: "Urartu Mezarlığı", d: "Hakkâri merkez, Gazi Mahallesi, Anadolu Lisesi inşaat sahasında ortaya çıkarılan ve M.Ö. 1. bin başlarına tarihlenen bu mezar odası Urartu dönemi ve Erken Demir Çağı'ndaki mezarlarla benzerlik göstermektedir. Burada bulunan mezar odası örneklerine Van Karagündüz nekropolü kazılarında rastlanmıştır."}
+            ],
+            dish: "Kepaye",
+            dishDesc: "Bağırsak, işkembe ve kıyma ile hazırlanan, Hakkari'ye özgü sulu bir yemektir. Doldurulan işkembeler alta, bağırsaklar üste gelecek şekilde tercihen çömlek kaplara yerleştirilierek pişirilir ve haşlanmış nohut ilave edilir."
+        },
+        {
+            name: "Hatay",
+            artifacts: [
+                {t: "Titus Kaya Tüneli", d: "Titus Kaya Tüneli veya Vespasianus Tüneli, günümüzde Türkiye'nin Hatay iline bağlı Samandağ ilçesi sınırları içerisinde yer alan tünellerdir. Samandağ ilçesinin 5 km. kuzeyinde kalan dağlık ve denize hâkim yamaçlarda bulunan Titus adıyla bilinen Titus Flavius Vespasianus tarafından yaptırılmıştır."},
+                {t: "Bakras Kalesi", d: "Bakras Kalesi veya halk arasındaki adıyla Tapınakçılar Kalesi, Hatay'ın Belen ilçesine bağlı Ötençay mahallesinde bulunan Helenistik dönemden kalma kaledir. Romalılar, Bizanslılar, Ermeniler ve Haçlılar tarafından kullanılmıştır. Antakya-İskenderun kara yolunun yakınlarında yer almaktadır."},
+                {t: "Sokullu Külliyesi", d: "Günümüzde Hatay ilinin Dörtyol ilçesine bağlı bir sahil beldesi olan Payas, Haçlılar döneminde Kudüs’e giden “mukaddes yol” üzerinde menzil yeri olduğundan bir kale yerleşimi haline dönüşmüştür. Memlükler devrinde ağırlıklı biçimde Türkmen boylarının yerleştirildiği Payas, Mercidâbık Savaşı (1516) sonucunda Osmanlılar’ın eline geçmiş, ertesi yıl Ridâniye seferiyle Mısır ve Hicaz’ın da Osmanlı yönetimine girmesinin ardından İstanbul’u Anadolu, Doğu Akdeniz ve Suriye üzerinden Hicaz’a bağlayacak bir yol oluşturulmaya çalışılırken eski kültürlerin güzergâhları bazı düzeltmelerle yeniden biçimlendirilmiştir."}
+            ],
+            dish: "Tepsi Kebabı",
+            dishDesc: "Tepsi Kebabı (Sini Kebabı), Hatay mutfağının en özel ana yemeklerindendir; kıymanın biber, domates ve baharatlarla yoğurularak büyük bir tepsiye yayılıp, üzerine sebzeler dizilerek odun fırınında veya yüksek ısıda pişirildiği, lavaş ekmeği ile servis edilen lezzetli bir kebap çeşididir."
+        },
+        {
+            name: "Iğdır",
+            artifacts: [
+                {t: "Tuzluca Tuz Mağaraları", d: "Yalnızca tuz üretimi konusunda değil, aynı zamanda görsel açıdan da etkileyici olan Tuzluca tuz mağaraları günde 60 ton tuz çıkarılabilecek kapasiteye sahip. Öyle ki mağaraların Türkiye’nin 100 yıllık tuz ihtiyacına kolaylıkla cevap verebilecek kapasitede olduğu belirlenmiş. Bu gibi özellikleri sebebiyle Iğdır halkı tarafından da ilgi gören ancak özellikle turistik açıdan önemli bir cazibe merkezi olan Tuzluca tuz mağaraları, toplu taşıma araçlarıyla ulaşılabilecek bir konumda."},
+                {t: "Iğdır Kervansarayı", d: "13. yüzyılda inşa edildiği tahmin edilen ve Anadolu Selçuklu Devletinin izlerini taşıyan Iğdır Kervansarayı, Iğdır’da bulunan en eski yapılardan birisi. Geçmiş dönemlerde popüler bir ticaret merkezi olduğu tahmin edilen Iğdır Kervansarayı, 2008 yılında Vakıflar Genel Müdürlüğü tarafından koruma altına alınmış. Ardından bugünkü hâline getirilebilmesi ve güvenli bir şekilde muhafaza edilmesi için çeşitli onarım çalışmalarına tabi tutulmuş."},
+                {t: "Soykırım Anıtı", d: "Iğdır il merkezinde yer alan bu anıt, 1915-1920 yılları arasında bölgede yaşanan Ermeni mezalimine maruz kalanların anısına saygı göstergesi olarak yapılmıştır. Yüksekliği 43,5 metre olup Türkiye'nin en yüksek anıtların biridir. 1999 yılına açılan anıt müze, Iğdır’ın en önemli sembolü konumundadır. Beş adet dev kılıçtan yapılmış olan anıt kulenin altında kapalı müze salonu bulunmaktadır."}
+            ],
+            dish: "Katlet",
+            dishDesc: "Katlet, Iğdır ve Doğu Anadolu yöresine özgü, baharatlı ve hafif yassı şekilli bir köfte çeşididir. Bölgenin Azeri mutfağı etkisini taşır ve genellikle patatesli ya da etli olarak hazırlanır. Sade, pratik ve günlük sofralarda sık tüketilen bir yemektir. Iğdır’ın geleneksel ev yemekleri arasında önemli bir yere sahiptir."
+        },
+        {
+            name: "Isparta",
+            artifacts: [
+                {t: "Dündarbey Medresesi", d: "Dündarbey Medresesi, 1237 yılında Selçuklu Sultanı II. Gıyaseddin Keyhüsrev zamanında han olarak yapılmış, daha sonra 1301 yılında Hamidoğlu Dündar Bey tarafından medreseye çevrilmiştir."},
+                {t: "Pisidia Antiokheia Antik Kenti", d: "Pisidia Antiokheia Antik Kenti, Akdeniz, Ege ve İç Anadolu bölgelerinin kesiştiği Göller Yöresi’nde, Isparta iline bağlı Yalvaç ilçesinin yaklaşık 1 kilometre kuzeydoğusunda bulunmaktadır."},
+                {t: "Can Ada", d: "Eğirdir ilçesi ve Yeşilada arasında yer alan Can Ada, Isparta’da gezilecek doğal yerler arasında yer alıyor. 1933 yılında Mustafa Kemal Atatürk’e hediye edilen bu yer, Atatürk’ün vefatının ardından Eğirdir’e bağlanıyor."}
+            ],
+            dish: "Sazan Dolması",
+            dishDesc: "Sazan Dolması, Isparta Eğirdir Gölü yöresine özgü geleneksel bir ana yemektir; büyük sazan balığının derisi yüzüldükten sonra içi, nane ve tarçın gibi baharatlarla zenginleştirilmiş bulgurlu veya pirinçli özel iç pilavla doldurulur ve fırında uzun süre pişirilerek hazırlanır."
+        },
+        {
+            name: "İstanbul",
+            artifacts: [
+                {t: "Kız Kulesi", d: "Bizans döneminden beri Leander Kulesi olarak da bilinen Kız Kulesi, İstanbul Boğazı'nın güney girişinde, Üsküdar sahiline 200 metre uzaklıktaki küçük bir adacıkta yer alan bir kuledir. Kule, 1966'dan 1981'e kadar 10 Türk lirası banknotunun arka yüzünde yer almıştır."},
+                {t: "Galata Kulesi", d: "Galata Kulesi ya da müze olarak kullanılmaya başlaması sonrasındaki adıyla Galata Kulesi Müzesi, İstanbul'un Beyoğlu ilçesinde bulunan bir kuledir. Adını, bulunduğu Galata semtinden alır. Galata Surları dâhilinde bir gözetleme kulesi olarak inşa edilen kule, farklı dönemlerde farklı amaçlarla kullanılmasının ardından 2020'den itibaren bir sergi mekânı ve müze olarak hizmet verir. Hem Beyoğlu'nun hem de İstanbul'un sembol yapılarındandır."},
+                {t: "Yerebatan Sarnıcı", d: "532 yılında İmparator Justinianus tarafından inşa ettirilen Yerebatan Sarnıcı Stoa Bazilikası'nın altında yer aldığı için Bazilika Sarnıcı olarak da bilinir. Sarnıç, uzunluğu 140 metre genişliği 70 metre, dikdörtgen biçimde bir alanı kapsayan dev bir yapıdır."}
+            ],
+            dish: "Erikli Kuzu Gerdan",
+            dishDesc: "Erikli Kuzu Gerdan, kuzu etinin, özellikle gerdan kısmının, kuru erik (ve bazen kayısı) gibi tatlı meyveler ve tarçın gibi baharatlarla birlikte uzun süre yavaşça pişirilerek hazırlanan, tatlı-ekşi dengesine sahip geleneksel bir yahni veya tencere yemeğidir."
+        },
+        {
+            name: "İzmir",
+            artifacts: [
+                {t: "Efes Antik Kenti", d: "Selçuk’ta yer alan Efes Antik Kenti UNESCO Dünya Mirası Listesi’nde yer alıyor. Efes, 21 bin izleyici kapasiteli tiyatrosu, stadionu, Celsus Kütüphanesi, Hadrian Tapınağı, yamaç evleri gibi etkileyici yapılarıyla sizi büyülü bir yolculuğa çıkarıyor."},
+                {t: "Pergamon Antik Kenti", d: "Bergama’da yer alan Pergamon Antik Kenti, İzmir'de UNESCO Dünya Mirası Listesi'nde yer alan bir diğer kültürel miras."},
+                {t: "Agora Ören Yeri", d: "Şehir merkezinde yer alan Agora Ören Yeri, İzmir’in tarihi kent merkezi olan Kadifekale ile Kemeraltı arasında Büyük İskender’den sonra kurulan Smyrna Antik Kenti’ne ait kalıntılardan biri."}
+            ],
+            dish: "İzmir Bombası",
+            dishDesc: "İzmir Bombası, İzmir'e özgü, aşırı incecik hamurla hazırlanan ve pişirildiğinde bile içi akışkan kalan bol miktarda çikolata kreması dolgusuna sahip, sıcak servis edilen meşhur bir tatlı kurabiyedir."
+        },
+        {
+            name: "Kahramanmaraş",
+            artifacts: [
+                {t: "Maraş Kalesi", d: "Tarihî Maraş Kalesi, Kahramanmaraş şehir merkezinde yer alan ve Geç Hititler dönemine uzanan köklü bir yapıdır. Yüzyıllar boyunca Asur, Roma, Bizans, Selçuklu ve Osmanlı dönemlerinde onarımlar görerek günümüze ulaşmıştır. Dikdörtgene yakın planlı kale yaklaşık 150x75 metre ölçülerindedir; kesme taş burçları ve kalın surlarıyla savunma amacıyla kullanılmıştır. Bugün ise şehrin merkezinde tarihî kimliğiyle öne çıkan bir kültürel miras alanı olarak varlığını sürdürmekte, ziyaretçilere hem geçmişin izlerini hem de şehrin canlı atmosferini sunmaktadır."},
+                {t: "Malik Ejder Türbesi", d: "Malik Ejder Türbesi, Kahramanmaraş’ın Aksu Mahallesi yakınlarında yer alan ve şehrin önemli tarihî ve dini yapılarından biridir. Hz. Ali’nin yakın dostu olarak bilinen Yemen kökenli Malik bin Ester’e atfedilen türbe 1201 yılında inşa edilmiştir. Rivayetlere göre Yermük Savaşı’nda yaralanarak “El-Eşter” lakabıyla anılan Malik, Suriye’den Maraş’a gelerek Bizans topraklarına karşı akınlar düzenlemiş ve burada karargâh kurmuştur. Türbe küçük bir mescit ile birlikte tepe üzerinde konumlanmış olup zamanla çeşitli restorasyonlar görmüştür. Bugün Malik Ejder Türbesi hem tarihî hem de manevi yönüyle Kahramanmaraş’ın kültürel mirasının önemli bir parçası olarak ziyaretçilerini ağırlamaktadır."},
+                {t: "Dedeoğlu Konağı", d: "Dedeoğlu Konağı Kültür Evi, Kahramanmaraş’ın Dulkadiroğlu ilçesinde Kurtuluş Mahallesi’nde bulunan ve 1908’de inşa edilen tarihî bir yapıdır. Osmanlı dönemi konut mimarisini yansıtan konak, taş ve ahşap işçiliğiyle dikkat çeker. Üç katlı olan yapı dış sofalı plan düzenine sahiptir; bağdadi duvar örgüleri, kuzulu kapılar ve avludaki tek lüleli çeşme öne çıkan unsurlardır. 2012’de başlayan restorasyonla aslına uygun şekilde yenilenmiş ve kültür merkezi olarak hizmete açılmıştır. Bugün şairler ve yazarlar evi olarak da bilinen Dedeoğlu Konağı, kültürel etkinliklere ev sahipliği yaparak kentin tarihî ve sanatsal mirasını yaşatmaktadır."}
+            ],
+            dish: "Eli Böğründe",
+            dishDesc: "Eli Böğründe, Kahramanmaraş mutfağının en meşhur et yemeklerinden biridir; kuşbaşı kuzu veya dana etinin domates, biber, soğan ve sarımsak gibi sebzelerle kekik, nane gibi baharatlarla harmanlanıp, genellikle taş fırında veya güveçte ağır ağır pişirilmesiyle hazırlanan geleneksel bir tava yemeğidir."
+        },
+        {
+            name: "Karabük",
+            artifacts: [
+                {t: "Cinci Han ve Hamamı", d: "Cinci Han ve Hamamı, Karabük’ün Safranbolu ilçesinde yer alan ve 17. yüzyılda Kazasker Hüseyin Efendi tarafından yaptırılmış tarihî yapılardır. Safranbolu’nun çarşı bölgesinde konumlanan han, Osmanlı döneminde kervanların konaklama ihtiyacını karşılamak üzere inşa edilmiş olup kesme taş ve tuğla işçiliğiyle dikkat çeker. Dikdörtgen planlı yapının ortasında geniş bir avlu, çevresinde ise odalar ve depolar bulunur; bu düzeniyle dönemin ticaret hayatına ışık tutar. Hanın yanında yer alan Cinci Hamamı ise aynı dönemde yapılmış olup erkekler ve kadınlar için ayrı bölümleriyle klasik Osmanlı hamam mimarisini yansıtır. Hamamın kubbeleri, göbek taşı ve sıcaklık bölümleri özgünlüğünü koruyarak günümüze ulaşmıştır. Bugün Cinci Han ve Hamamı, Safranbolu’nun UNESCO Dünya Mirası Listesi’ndeki tarihî dokusunun önemli parçaları olarak hem mimarisi hem de kültürel değeriyle ziyaretçilerini ağırlamaktadır."},
+                {t: "Hadrianapolis Antik Kenti", d: "Hadrianapolis Antik Kenti, Karabük’ün Eskipazar ilçesinde Budaklar, Büyükyaylalar, Çaylı ve Beytarla köylerini kapsayan alanda yer alan ve halk arasında Viranşehir olarak bilinen bölgede bulunan tarihî bir yerleşimdir. Roma döneminde 4. yüzyılda kurulduğu bilinen kent, Paphlagonia bölgesinin önemli merkezlerinden biri olmuştur. Günümüze ulaşan kalıntıların çoğu Budaklar Köyü Hacı Ahmetler Mahallesi’nde yoğunlaşır; burada kaya yüzüne işlenmiş kutsal alanlar, kilise kalıntıları, hamamlar, su yolları ve çeşitli yapılar dikkat çeker. Kentin mimari kalıntıları sınırlı olsa da mozaikleri ve dini yapıları bölgenin kültürel ve ekonomik yaşamına ışık tutar. 2003 yılından itibaren yapılan kazılarda özellikle mozaik tabanlı kiliseler ortaya çıkarılmış, bu buluntular Hadrianapolis’in erken Hristiyanlık döneminde önemli bir merkez olduğunu göstermiştir. Bugün antik kent, Karabük’ün kültürel mirasının değerli bir parçası olarak doğa ile iç içe geçmiş hâlde ziyaretçilerini ağırlamaktadır."},
+                {t: "İzzet Mehmet Paşa Camii", d: "İzzet Mehmet Paşa Camii, Karabük’ün Safranbolu ilçesinde çarşı merkezinde yer alan ve 1794-1798 yılları arasında Osmanlı sadrazamı Safranbolulu İzzet Mehmet Paşa tarafından yaptırılmış tarihî bir eserdir. İstanbul’daki Nuruosmaniye Camii’nin küçük bir modeli olarak inşa edilen yapı, 18. yüzyılda batı etkilerinin Türk mimarisine yansıdığı örnekler arasında gösterilir. Tamamen kesme taştan yapılmış olan cami fevkani camiler grubuna dâhil edilebilecek özellikler taşır; mihrabının üzerinde Sultan III. Selim’in tuğrası bulunur. İç mekânda kalem işleri ve bezemeler dikkat çekerken, çok köşeli minare gövdesi külah ve alemiyle estetik bir bütünlük oluşturur. Örtü elemanlarının dıştan kurşunla kaplı olması Safranbolu’daki camiler içinde tek olma özelliği taşır. Bugün İzzet Mehmet Paşa Camii, Safranbolu’nun UNESCO Dünya Mirası Listesi’ndeki tarihî dokusunun önemli parçalarından biri olarak hem mimarisi hem de tarihî değeriyle ziyaretçilerini ağırlamaktadır."}
+            ],
+            dish: "Bükme",
+            dishDesc: "Bükme, Karabük ve özellikle Safranbolu yöresine ait, incecik açılan yufkanın içerisine genellikle ıspanaklı, peynirli, bazen de kıymalı harç konularak hazırlanan, D şeklinde kapatılıp sacda veya fırında pişirilen geleneksel bir börek çeşididir."
+        },
+        {
+            name: "Karaman",
+            artifacts: [
+                {t: "Karaman Köprüsü", d: "Karaman Köprüsü, Karaman şehir merkezinde yer alan ve Roma dönemine uzanan köklü bir yapıdır. Kesme taş işçiliğiyle inşa edilen köprü, uzun yıllar boyunca kentin ulaşım ve ticaret hayatında önemli bir rol oynamıştır. Üzerinden geçen yol güzergâhı sayesinde çevredeki yerleşimlerle bağlantı kuran köprü, mimari sağlamlığıyla dikkat çeker. Zamanla çeşitli onarımlar görerek günümüze ulaşan Karaman Köprüsü, hem tarihî hem de kültürel değeriyle kentin mirasını yansıtan önemli bir eser olarak varlığını sürdürmektedir."},
+                {t: "Mennan Kalesi", d: "Mennan Kalesi, Karaman’ın Ermenek ilçesine bağlı Görmeli Köyü sınırlarında yer alan ve dik bir tepe üzerine kurulmuş tarihî bir yapıdır. Kesin yapım tarihi bilinmemekle birlikte bazı kaynaklarda Hititler dönemine ait olduğu belirtilir. Kale, tarih boyunca Minan ve Meyan adlarıyla da anılmıştır. Stratejik konumu sayesinde ele geçirilmesi oldukça zor olan yapı, özellikle Karamanoğulları döneminde aktif olarak kullanılmış ve onarımlar görmüştür. Mennan Kalesi’nin mimarisi, Torosların sarp kayalıkları üzerinde yükselmesiyle dikkat çeker."},
+                {t: "Karadağ Sidemara Lahdi", d: "Karadağ Sidemara Lahdi, Karaman’ın Ayrancı ilçesi yakınlarında Karadağ eteklerinde bulunan ve Roma dönemine ait önemli bir eserdir. MS 3. yüzyıla tarihlenen lahit, Anadolu’da görülen en büyük ve en gösterişli lahitlerden biri olarak kabul edilir. Üzerindeki kabartmalar mitolojik sahnelerle süslenmiş olup dönemin sanat anlayışını ve inanç dünyasını yansıtır. Mermerden yapılmış olan lahit, hem boyutları hem de işçiliğiyle dikkat çeker; özellikle figürlü kabartmalar Roma dönemi taş işçiliğinin en seçkin örnekleri arasında gösterilir."}
+            ],
+            dish: "Batırık",
+            dishDesc: "Batırık, Karaman ve çevresine özgü, köftelik ince bulgurun tahin, salça, dövülmüş ceviz ve çeşitli baharatlarla yoğrulduktan sonra soğuk su veya buzla kıvam verilerek hazırlanan, genellikle yaz aylarında çorba veya koyu salata formunda tüketilen, hem doyurucu hem serinletici, etsiz bir yöresel lezzettir."
+        },
+        {
+            name: "Kars",
+            artifacts: [
+                {t: "Büyük Katedral (Ani)", d: "Büyük Katedral, Kars’ın Ani Ören Yeri’nde yer alan ve 989-1001 yılları arasında Ani Kralı II. Smbat döneminde inşa edilmiş önemli bir yapıdır. Mimar Trdat tarafından yapılan katedral, Ermeni mimarisinin en görkemli örneklerinden biri olarak kabul edilir. Dıştan dikdörtgen, içten haç planlı olan yapı bazalt taşla inşa edilmiş olup yüksek kubbesiyle dikkat çeker. Zamanla çeşitli depremler nedeniyle kubbesi çökmüş olsa da duvarları ve mimari detayları günümüze kadar ulaşmıştır. İç mekânda yer alan sütunlar, kemerler ve taş işçiliği dönemin sanat anlayışını yansıtır. Bugün kalıntı hâlinde olsa da Büyük Katedral, Ani’nin UNESCO Dünya Mirası Listesi’ndeki tarihî dokusunun en önemli parçalarından biri olarak ziyaretçilere Ermeni krallığının ihtişamını ve Ani’nin kültürel zenginliğini hatırlatmaktadır."},
+                {t: "Tigran Honents Kilisesi", d: "Tigran Honents Kilisesi, Kars’ın Ani Ören Yeri’nde 1215 yılında Ani’nin zengin tüccarlarından Tigran Honents tarafından yaptırılmıştır. Ani surlarının doğu ucunda, Arpaçay vadisine bakan yamaçta yer alan kilise, Surp Krikor’a adanmıştır. Dıştan dikdörtgen, içten haç planlı olan yapı bazalt taşla inşa edilmiş olup kubbesiyle dikkat çeker. İç mekânında yer alan freskler, İsa’nın hayatından sahneler ve Azizlerin tasvirleriyle Anadolu’daki en zengin örnekler arasında gösterilir. Bu freskler, Ermeni kilise sanatında Bizans etkilerini yansıtan nadir örneklerdir. Zamanla çeşitli tahribatlar görmüş olsa da duvar resimleri ve mimari detayları büyük ölçüde korunmuştur. Bugün Tigran Honents Kilisesi, Ani’nin UNESCO Dünya Mirası Listesi’ndeki tarihî dokusunun en önemli parçalarından biri olarak ziyaretçilere hem Ermeni sanatının inceliklerini hem de Ani’nin kültürel zenginliğini sunmaktadır."},
+                {t: "Gagik Kilisesi", d: "Gagik Kilisesi, Kars’ın Ani Ören Yeri’nde 995-1001 yılları arasında Ani Kralı I. Gagik tarafından yaptırılmıştır. Mimar Trdat tarafından inşa edilen yapı dıştan dairesel, içten ise dört yapraklı yonca biçimindedir ve üç basamaklı bir platform üzerine oturtulmuştur. Temel duvarları bazalt, cephe duvarları ise düzgün kesme tüf taşından yapılmış olup dört ayrı girişi bulunur. Günümüze yalnızca temel duvarları, apsisin bir bölümü ve sütun kaideleri ulaşabilmiştir. Kazılar sırasında kilisenin içinde Kral Gagik’i betimleyen bir heykel ile etrafa dağılmış mimari parçalar bulunmuş, bu da yapının hem içte hem dışta zengin süslemelere sahip olduğunu göstermiştir. Bugün kalıntı hâlinde olsa da Gagik Kilisesi, Ani’nin erken Hristiyanlık dönemindeki mimari çeşitliliğini ve Ermeni krallığının sanat anlayışını yansıtan önemli bir örnek olarak kabul edilmektedir."}
+            ],
+            dish: "Kars Kaz Eti",
+            dishDesc: "Kars Kaz Eti, yörenin kış aylarında meşhur olan geleneksel ana yemeğidir; özel olarak beslenen kazlar kesilip tuzlandıktan sonra kurutulur, ardından haşlanarak suyuyla hazırlanan bulgur veya pirinç pilavıyla birlikte servis edilen, yoğun lezzetli ve coğrafi işaretli bir Kars klasiğidir."
+        },
+        {
+            name: "Kastamonu",
+            artifacts: [
+                {t: "Kastamonu Kalesi", d: "Kastamonu Kalesi, Kastamonu şehir merkezinde sarp bir tepe üzerinde yer alan ve Bizans İmparatoru Komnenos döneminde 12. yüzyılda inşa edildiği kabul edilen tarihî bir yapıdır. Kale, şehre hâkim konumu sayesinde yüzyıllar boyunca savunma amaçlı kullanılmış, Selçuklular ve Osmanlılar döneminde de çeşitli onarımlar görerek ayakta kalmıştır. İçinde su sarnıçları, gizli geçitler ve küçük yapılar bulunan kale, zamanla depremler ve savaşlar nedeniyle kısmen yıkılmış olsa da surlarının bir bölümü günümüze ulaşmıştır. Bugün Kastamonu Kalesi, şehrin simgelerinden biri olarak ziyaretçilere hem tarihî atmosferi hem de şehir manzarasını sunmakta, Kastamonu’nun kültürel mirasının önemli parçalarından biri olarak varlığını sürdürmektedir."},
+                {t: "Kastamonu Saat Kulesi", d: "Kastamonu Saat Kulesi, Kastamonu şehir merkezinde Sarayüstü Tepesi’nde yer alan ve 1885 yılında dönemin valisi Abdurrahman Paşa tarafından yaptırılmış tarihî bir yapıdır. İstanbul’daki Dolmabahçe Sarayı’ndan getirilen saat mekanizmasıyla donatılan kule, şehre hâkim konumu sayesinde hem zamanın ölçülmesinde hem de kent siluetinin şekillenmesinde önemli bir rol oynamıştır. Kesme taştan inşa edilen yapı kare planlı olup üst bölümünde saat kadranları bulunur. Zamanla çeşitli onarımlar görerek günümüze ulaşan Kastamonu Saat Kulesi, bugün şehrin simgelerinden biri olarak ziyaretçilere hem tarihî atmosferi hem de panoramik şehir manzarasını sunmaktadır."},
+                {t: "Kalekapı Kaya Mezarı", d: "Taşköprü Kalekapı Kaya Mezarı, Kastamonu’nun Taşköprü ilçesinde Donalar Mahallesi’nde yer alan ve Roma dönemine ait önemli bir eserdir. Şehrin kuzeydoğusunda yüksek bir kayalık üzerinde konumlanan mezar, tek parça kayaya oyulmuş mimarisiyle dikkat çeker. Cephe düzeni tapınak görünümünde olup sütunlar, alınlık ve kapı açıklığıyla dönemin taş işçiliğini yansıtır. İç mekânında mezar odaları bulunur ve bu düzen Roma dönemi ölü gömme geleneklerinin izlerini taşır. Zamanla çeşitli tahribatlar görmüş olsa da özgün mimari detayları büyük ölçüde korunmuştur. Bugün Kalekapı Kaya Mezarı, Taşköprü’nün tarihî dokusunun önemli parçalarından biri olarak hem arkeolojik değeri hem de kültürel mirasıyla ziyaretçilere geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "Kastamonu Etli Pidesi",
+            dishDesc: "Kastamonu Etli Ekmeği (Pidesi), yöreye özgü ince hamurun içine çiğden hazırlanan kıymalı, soğanlı ve bol baharatlı iç harcın konulup kenarları kapatılarak fırında pişirildiği, genellikle kapalı pide şeklinde hazırlanan ve tereyağı sürülerek servis edilen geleneksel bir lezzettir."
+        },
+        {
+            name: "Kayseri",
+            artifacts: [
+                {t: "Kayseri Kalesi", d: "Kayseri Kalesi, Kayseri şehir merkezinde Cumhuriyet Meydanı’nın yanında yer alan ve Roma döneminde inşa edildiği kabul edilen tarihî bir yapıdır. Bizans, Selçuklu ve Osmanlı dönemlerinde çeşitli onarımlar görerek günümüze ulaşan kale, şehre hâkim konumu sayesinde yüzyıllar boyunca savunma amaçlı kullanılmıştır. İç ve dış surlardan oluşan yapının büyük bölümü kesme taştan yapılmış olup burçları ve kapılarıyla dikkat çeker. Zamanla bazı kısımları yıkılmış olsa da surların önemli bir bölümü ayakta kalmış, restorasyonlarla güçlendirilmiştir. Bugün Kayseri Kalesi, şehrin tarihî dokusunun en önemli parçalarından biri olarak hem mimarisi hem de kültürel değeriyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Tarihi Talas", d: "Talas, Kayseri’nin doğusunda yer alan ve tarihi çok eski dönemlere uzanan bir yerleşimdir. Roma ve Bizans dönemlerinde önemli bir merkez olan Talas, Selçuklular ve Osmanlılar döneminde de canlılığını korumuştur. İlçede taş işçiliğiyle yapılmış konaklar, camiler, kiliseler ve çeşmeler dikkat çeker; özellikle Osmanlı döneminden kalma tarihi Talas evleri bölgenin kültürel dokusunu yansıtır. Dar sokakları, taş duvarlı yapıları ve avlulu evleriyle geleneksel Anadolu mimarisinin özgün örneklerini sunar. Zamanla modern yerleşimlerle iç içe geçse de tarihi mahalleler hâlâ korunmakta ve ziyaretçilere geçmişin izlerini yaşatmaktadır. Bugün Talas, Kayseri’nin kültürel mirasının önemli parçalarından biri olarak hem tarihî atmosferi hem de özgün mimarisiyle öne çıkmaktadır."},
+                {t: "Kirkor Lusovoriç Kilisesi", d: "Surp Kirkor Lusovoriç Kilisesi, Kayseri şehir merkezinde Cumhuriyet Meydanı yakınında yer alan ve 19. yüzyılın sonlarında inşa edilmiş önemli bir Ermeni Apostolik kilisesidir. Yapı, Ermeni cemaatinin Kayseri’deki en büyük ibadet mekânı olarak kullanılmış, taş işçiliği ve yüksek kubbesiyle dikkat çekmiştir. İç mekânında yer alan süslemeler ve ikonalar dönemin sanat anlayışını yansıtırken, geniş planı cemaatin toplu ibadetine uygun şekilde düzenlenmiştir. Cumhuriyet döneminde farklı işlevlerde kullanılmış olan kilise, zamanla tahribatlar görmüş olsa da mimari özelliklerini büyük ölçüde korumuştur. Bugün Surp Kirkor Lusovoriç Kilisesi, Kayseri’nin tarihî ve kültürel mirasının önemli parçalarından biri olarak geçmişin izlerini ziyaretçilere sunmaktadır."}
+            ],
+            dish: "Kayseri Mantısı",
+            dishDesc: "Kayseri Mantısı, nohut tanesi büyüklüğünde kesilmiş hamurun içine az miktarda kıymalı harç konularak hazırlanan, haşlandıktan sonra üzerine bol sarımsaklı yoğurt ve pul biberli tereyağı gezdirilerek servis edilen, yöreye özgü ve coğrafi işaretli minik boyutlu geleneksel bir yemektir. Bir kaşığa 40 tane sığmasıyla meşhur olan, yoğurt ve sosla servis edilen minik hamur lezzetidir."
+        },
+        {
+            name: "Kilis",
+            artifacts: [
+                {t: "Ravanda Kalesi", d: "Ravanda Kalesi, Kilis’in Polateli ilçesi Ravanda köyü yakınlarında yüksek bir tepe üzerinde yer alan ve Orta Çağ’da inşa edilmiş önemli bir yapıdır. Stratejik konumu sayesinde bölgeye hâkim bir noktada bulunan kale, Bizans döneminde kurulmuş, ardından Selçuklular ve Haçlılar tarafından kullanılmıştır. Kesme taş ve moloz taş işçiliğiyle yapılan surları, burçları ve iç bölümleriyle dönemin savunma mimarisini yansıtır. Zamanla çeşitli tahribatlar görmüş olsa da kalenin ana gövdesi ayakta kalmış, çevresindeki köy ve ovaya hâkim görüntüsüyle dikkat çekmiştir. Bugün Ravanda Kalesi, Kilis’in tarihî ve kültürel mirasının önemli parçalarından biri olarak hem mimarisi hem de manzarasıyla ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Şeyh Halil Camii", d: "Şeyh Halil Camii, Kilis şehir merkezinde yer alan ve Osmanlı döneminde inşa edilmiş önemli bir ibadet yapısıdır. Kesme taş işçiliğiyle yapılan cami, sade fakat dengeli mimarisiyle dikkat çeker. Tek kubbeli yapısı, mihrap ve minberiyle klasik Osmanlı cami mimarisini yansıtırken, avlusu ve giriş bölümü cemaatin toplu ibadetine uygun şekilde düzenlenmiştir. Zamanla çeşitli onarımlar görmüş olsa da özgün mimari özelliklerini büyük ölçüde koruyan Şeyh Halil Camii, bugün Kilis’in tarihî ve kültürel mirasının değerli parçalarından biri olarak hem dini hem de mimari atmosferiyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Hoca Hamamı", d: "Kilis Hoca Hamamı, Kilis şehir merkezinde yer alan ve Osmanlı döneminde inşa edilmiş tarihî bir yapıdır. Geleneksel Türk hamam mimarisini yansıtan yapı, erkekler ve kadınlar için ayrı bölümleriyle düzenlenmiş olup soyunmalık, ılıklık ve sıcaklık kısımlarından oluşur. Kesme taş işçiliğiyle yapılan hamamın kubbeleri, göbek taşı ve su kanalları özgünlüğünü koruyarak günümüze ulaşmıştır. Zamanla çeşitli onarımlar görmüş olsa da mimari özelliklerini büyük ölçüde muhafaza eden Hoca Hamamı, Kilis’in kültürel mirasının önemli parçalarından biri olarak hem tarihî atmosferi hem de geleneksel hamam kültürünü ziyaretçilere sunmaktadır."}
+            ],
+            dish: "Kilis Tava",
+            dishDesc: "Kilis Tava, yöreye özgü bir tepsi yemeğidir; kıyma, sarımsak, soğan ve biber salçası ile baharatlanarak karıştırılır, tepsiye yayıldıktan sonra üzerine domates ve biber dilimleri eklenerek taş fırında pişirilen, ekmekle yenilen meşhur bir kebap çeşididir."
+        },
+        {
+            name: "Kırıkkale",
+            artifacts: [
+                {t: "Çeşnigir Köprüsü", d: "Tarihi Çeşnigir Köprüsü, Kırıkkale’nin Keskin ilçesinde Kızılırmak Nehri üzerinde yer alan ve Selçuklu döneminde inşa edildiği kabul edilen önemli bir yapıdır. Kesme taş işçiliğiyle yapılan köprü, dönemin ulaşım ve ticaret yollarında stratejik bir rol oynamıştır. Rivayetlere göre köprü, Fatih Sultan Mehmet’in İstanbul seferi sırasında da kullanılmıştır. Mimari olarak sivri kemerli yapısı ve sağlam taş örgüsüyle dikkat çeken köprü, zamanla çeşitli onarımlar görerek günümüze ulaşmıştır. Bugün Çeşnigir Köprüsü, hem tarihî değeri hem de Kızılırmak üzerindeki etkileyici manzarasıyla Kırıkkale’nin kültürel mirasının önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Ballı Baba Türbesi", d: "Ballı Baba Türbesi, Kırıkkale’nin Hasandede köyünde yer alan ve 17. yüzyılda yaşamış mutasavvıf Ballı Baba’ya ait önemli bir ziyaret yeridir. Türbe, Hasandede Camisi ve çevresindeki diğer yapılarla birlikte dini ve kültürel bir bütünlük oluşturur. Kesme taş işçiliğiyle inşa edilen türbe sade mimarisiyle dikkat çeker, içinde Ballı Baba’nın sandukası bulunur. Zamanla çeşitli onarımlar görerek günümüze ulaşan türbe, halk arasında manevi değeriyle öne çıkmış, özellikle yöre halkı tarafından ziyaret edilerek dualar edilmiştir. Bugün Ballı Baba Türbesi, Kırıkkale’nin tarihî ve kültürel mirasının önemli parçalarından biri olarak hem dini atmosferi hem de manevi önemiyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Hasandede Camisi", d: "Hasandede Camisi, Kırıkkale’nin Hasandede köyünde yer alan ve 17. yüzyılda inşa edilmiş önemli bir Osmanlı dönemi eseridir. Cami, adını bölgedeki Hasandede Türbesi’nden almış olup kesme taş işçiliğiyle yapılmıştır. Tek kubbeli yapısı, mihrap ve minberiyle klasik Osmanlı cami mimarisini yansıtırken, sade fakat dengeli mimarisiyle dikkat çeker. Caminin çevresinde türbe ve çeşme gibi yapılar da bulunur, bu bütünlük bölgenin dini ve kültürel merkezini oluşturur. Zamanla çeşitli onarımlar görerek günümüze ulaşan Hasandede Camisi, bugün Kırıkkale’nin tarihî ve kültürel mirasının önemli parçalarından biri olarak hem dini atmosferi hem de mimari özellikleriyle ziyaretçilere geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "Keskin Tava",
+            dishDesc: "Keskin Tava, Kırıkkale'nin Keskin ilçesiyle özdeşleşmiş, koyun veya dana etinin kuyruk yağı, domates, biber ve sarımsak ile harmanlanarak taş fırında veya sac üzerinde közde ağır ağır pişirildiği, lezzeti ve pişirme tekniği ile öne çıkan geleneksel bir et yemeğidir."
+        },
+        {
+            name: "Kırklareli",
+            artifacts: [
+                {t: "Cedid Ali Paşa Cami", d: "Cedid Ali Paşa Camii, Kırklareli’nin Babaeski ilçesinde yer alan ve 16. yüzyılda Osmanlı vezirlerinden Semiz Ali Paşa tarafından Mimar Sinan’a yaptırılmış önemli bir eserdir. Klasik Osmanlı cami mimarisinin özelliklerini taşıyan yapı kesme taşla inşa edilmiş olup tek kubbeli planıyla dikkat çeker. Caminin avlusu, revaklı giriş bölümü ve minaresi dönemin mimari anlayışını yansıtırken, iç mekânda yer alan mihrap ve minber sade fakat zarif bir işçilikle yapılmıştır. Zamanla çeşitli onarımlar görerek günümüze ulaşan Cedid Ali Paşa Camii, bugün Babaeski’nin tarihî ve kültürel mirasının en önemli parçalarından biri olarak hem dini atmosferi hem de mimari özellikleriyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Demirköy Dökümhanesi", d: "Tarihi Demirköy Dökümhanesi, Kırklareli’nin Demirköy ilçesinde yer alan ve Fatih Sultan Mehmet döneminde 15. yüzyılda inşa edilmiş önemli bir Osmanlı sanayi yapısıdır. İstanbul’un fethi sırasında kullanılan büyük topların dökümünün burada yapıldığı kabul edilmektedir. Kesme taş ve tuğla işçiliğiyle inşa edilen dökümhane, dönemin ileri teknolojisini yansıtan fırınlar, atölyeler ve su kanallarıyla dikkat çeker. Zamanla işlevini yitiren yapı harap hâle gelmiş, ancak kalıntıları günümüze ulaşmıştır. Bugün Demirköy Dökümhanesi, Osmanlı’nın askeri gücünü ve teknolojik seviyesini gösteren nadir örneklerden biri olarak hem tarihî değeri hem de kültürel mirasıyla ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Koyunbaba Kilisesi", d: "Koyunbaba Köyü Kilisesi, Kırklareli merkez ilçeye bağlı Koyunbaba Köyü’nde 19. yüzyılın ikinci yarısında inşa edilmiş bir Hristiyan ibadet yapısıdır. Osmanlı döneminde Bulgar cemaatinin kullandığı kilise düzgün kesme taş kaplama ile yapılmış, köşe taşları çerçeveli işlenmiştir. Dikdörtgen planlı olan yapı doğu-batı yönünde konumlanmış, batı ve güney cephelerinde girişleri bulunmuş, pencere ve kapı üstleri basık kemerli olarak düzenlenmiştir. Çatı kısmı çökmüş olsa da duvarları ve mimari detayları ayakta kalmıştır. 1924 mübadelesi sonrası bir süre değirmen olarak kullanılmış, ardından terk edilmiştir. Bugün kısmen sağlam durumda olan kilise, hem mimari özellikleri hem de köyün çok kültürlü geçmişini yansıtması bakımından önem taşımaktadır."}
+            ],
+            dish: "Höşmerim",
+            dishDesc: "Höşmerim, Kırklareli ve Trakya yöresinin meşhur geleneksel tatlısıdır; tuzsuz taze peynirin irmik, süt ve şeker ile karıştırılarak sürekli karıştırılmak suretiyle peynir eriyene kadar pişirilip, sıcak veya ılık servis edilen, kıvamlı ve lezzetli bir tatlı çeşididir."
+        },
+        {
+            name: "Kırşehir",
+            artifacts: [
+                {t: "Cacabey Medresesi", d: "Cacabey Medresesi, Kırşehir şehir merkezinde yer alan ve 1272 yılında Selçuklu emirlerinden Nureddin Cebeci (Caca Bey) tarafından yaptırılmış önemli bir eserdir. Yapı, dönemin bilim ve eğitim anlayışını yansıtan bir medrese olarak inşa edilmiş, özellikle astronomi eğitimi için kullanılmıştır. Kesme taş işçiliğiyle yapılan medrese kareye yakın planlıdır, ortasında avlu ve avlunun ortasında bir kuyu bulunur. Bu kuyunun gökyüzü gözlemleri için kullanıldığı kabul edilmektedir. Medresenin giriş kapısı ve iç mekân süslemeleri Selçuklu taş işçiliğinin zarif örneklerini sergiler, ayrıca minaresi de dikkat çekici bir unsurdur. Zamanla çeşitli onarımlar görerek günümüze ulaşan Cacabey Medresesi, bugün cami olarak kullanılmakta ve Kırşehir’in tarihî ve kültürel mirasının en önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Kesikköprü", d: "Kesikköprü, Kırşehir’in güneyinde Kızılırmak Nehri üzerinde yer alan ve 13. yüzyılda Anadolu Selçukluları tarafından inşa edilmiş önemli bir taş köprüdür. Selçuklu Sultanı II. Gıyaseddin Keyhüsrev döneminde yapılan köprü, dönemin ticaret yollarında stratejik bir geçiş noktası olarak kullanılmıştır. Kesme taş işçiliğiyle inşa edilen köprü sivri kemerli yapısıyla dikkat çeker, toplam uzunluğu yaklaşık 400 metreyi bulur ve 20’den fazla gözü vardır. Yüzyıllar boyunca çeşitli onarımlar görerek günümüze ulaşan Kesikköprü, hem mimari özellikleri hem de tarihî işleviyle Anadolu’daki Selçuklu mühendisliğinin en önemli örneklerinden biri kabul edilmektedir. Bugün Kırşehir’in kültürel mirasının değerli parçalarından biri olarak hem tarihî atmosferi hem de Kızılırmak üzerindeki etkileyici görüntüsüyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Mucur Yeraltı Şehri", d: "Mucur Yeraltı Şehri, Kırşehir’in Mucur ilçesinde yer alan ve Bizans döneminde inşa edildiği kabul edilen önemli bir yeraltı yerleşimidir. Volkanik tüf kayaların oyulmasıyla oluşturulan şehir, özellikle savaş ve baskın dönemlerinde halkın sığınma ve korunma amacıyla kullandığı bir mekân olmuştur. İçinde dar koridorlar, odalar, erzak depoları, su kuyuları ve havalandırma bacaları bulunur; bu düzen yeraltında uzun süre yaşamaya imkân tanıyacak şekilde tasarlanmıştır. Kapı kısımlarında taş sürgü sistemleri kullanılarak güvenlik sağlanmış, böylece dışarıdan girişler kontrol altına alınmıştır. Zamanla bazı bölümleri tahrip olsa da büyük kısmı ayakta kalmış ve günümüzde ziyaretçilere açılmıştır. Bugün Mucur Yeraltı Şehri, Kırşehir’in tarihî ve kültürel mirasının önemli parçalarından biri olarak hem mimari özellikleri hem de gizemli atmosferiyle geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "Madımak Yemeği",
+            dishDesc: "Madımak Yemeği, Kırşehir ve İç Anadolu'da bahar aylarında toplanan ve yöreye özgü bir ot olan madımak bitkisinin, genellikle bulgur, salça ve bazen pastırma veya sucuk eklenerek hazırlanan, yoğurtla servis edilen geleneksel ve besleyici bir sulu yemeğidir."
+        },
+        {
+            name: "Kocaeli",
+            artifacts: [
+                {t: "İzmit Saat Kulesi", d: "İzmit Saat Kulesi, Kocaeli’nin İzmit ilçesinde yer alan ve 1901 yılında Sultan II. Abdülhamid’in tahta çıkışının 25. yılı anısına inşa edilmiş önemli bir Osmanlı dönemi eseridir. Mimar Vedat Tek tarafından tasarlanan kule, kesme taş işçiliğiyle yapılmış olup dört cepheli ve zarif bir mimariye sahiptir. Yaklaşık 16 metre yüksekliğindeki yapı, barok ve neoklasik üslup özelliklerini taşır, her cephesinde saat bulunur ve üst kısmında ince bir külah yükselir. Zamanla çeşitli onarımlar görerek günümüze ulaşan İzmit Saat Kulesi, hem mimari güzelliği hem de tarihî anlamıyla şehrin simgelerinden biri olmuştur. Bugün İzmit’in kültürel mirasının değerli parçalarından biri olarak hem estetik görünümü hem de tarihî atmosferiyle ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Selim Sırrı Paşa Konağı", d: "Selim Sırrı Paşa Konağı, Kocaeli’nin İzmit ilçesinde yer alan ve 19. yüzyılın sonlarında dönemin İzmit mutasarrıfı Selim Sırrı Paşa tarafından yaptırılmış önemli bir sivil mimarlık örneğidir. Osmanlı konak mimarisinin zarif özelliklerini yansıtan yapı, ahşap ve taş işçiliğiyle inşa edilmiş olup geniş odaları, yüksek tavanları ve süslemeleriyle dikkat çeker. Konağın iç mekânında dönemin yaşam tarzını yansıtan salonlar, misafir odaları ve hizmet bölümleri bulunur, dış cephesinde ise zarif çıkmalar ve cumbalar yer alır. Zamanla çeşitli onarımlar görerek günümüze ulaşan konak, bugün müze olarak kullanılmakta ve ziyaretçilere hem Osmanlı dönemi konak kültürünü hem de İzmit’in tarihî atmosferini sunmaktadır."},
+                {t: "Çoban Mustafa Paşa Külliyesi", d: "Çoban Mustafa Paşa Külliyesi, Kocaeli’nin Gebze ilçesinde yer alan ve 16. yüzyılda Osmanlı vezirlerinden Çoban Mustafa Paşa tarafından Mimar Sinan’a yaptırılmış önemli bir külliyedir. Yapı topluluğu cami, medrese, imaret, han, hamam ve türbe gibi bölümlerden oluşur, böylece dönemin sosyal ve dini ihtiyaçlarını karşılayan bir merkez işlevi görmüştür. Kesme taş işçiliğiyle inşa edilen külliye, klasik Osmanlı mimarisinin dengeli ve sade üslubunu yansıtır, özellikle cami bölümü tek kubbeli yapısıyla dikkat çeker. Medrese eğitim faaliyetlerine, imaret yoksullara yemek dağıtımına, han ise ticari faaliyetlere hizmet etmiştir. Zamanla çeşitli onarımlar görerek günümüze ulaşan külliye, bugün hem mimari özellikleri hem de tarihî atmosferiyle Gebze’nin kültürel mirasının en önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "İzmit Pişmaniyesi",
+            dishDesc: "İzmit Pişmaniyesi, Kocaeli'nin simgesi haline gelmiş geleneksel bir tatlıdır; unun tereyağında kavrulmasıyla elde edilen karışımın, özel olarak çekilmiş ve ağda haline getirilmiş şekere defalarca yedirilmesiyle iplik iplik haline getirilen, pamuk şekerine benzeyen, kendine has bir lezzettir."
+        },
+        {
+            name: "Konya",
+            artifacts: [
+                {t: "Karatay Medresesi", d: "Karatay Medresesi, Konya’da Selçuklu Sultanı II. İzzeddin Keykavus döneminde 1251 yılında Emir Celaleddin Karatay tarafından yaptırılmış önemli bir eğitim yapısıdır. Kesme taş işçiliğiyle inşa edilen medrese, tek kubbeli planıyla dikkat çeker ve özellikle çini süslemeleriyle ünlüdür. İç mekânda yer alan kubbe ve duvarlarda görülen turkuaz ve lacivert renkli çiniler Selçuklu sanatının en zarif örneklerini sergiler. Medrese, dönemin bilim ve din eğitiminin verildiği merkezlerden biri olmuş, zamanla çeşitli onarımlar görerek günümüze ulaşmıştır. Bugün Karatay Medresesi, çini eserlerin sergilendiği müze olarak kullanılmakta ve Konya’nın tarihî ve kültürel mirasının en önemli parçalarından biri olarak hem mimari güzelliği hem de sanat değeriyle ziyaretçilere geçmişin izlerini sunmaktadır"},
+                {t: "İvriz Kaya Anıtı", d: "İvriz Kaya Anıtı, Konya’nın Ereğli ilçesi yakınlarında yer alan ve MÖ 8. yüzyılda Geç Hitit döneminde yapılmış önemli bir kaya kabartmasıdır. Anadolu’nun en eski tarım anıtlarından biri kabul edilen eser, Tuvana Krallığı’na ait olup Kral Warpalawas ile bereket tanrısı Tarhunzas’ı tasvir eder. Kabartmada kral dua ederken, tanrı ise elinde üzüm salkımı ve başak tutarak bolluğu simgeler. Bu sahne, dönemin tarım kültürünü ve dini inançlarını yansıtan güçlü bir görsel anlatımdır. Anıt, bazalt kayaya işlenmiş olup yaklaşık 4 metre yüksekliğindedir ve detaylı işçiliğiyle dikkat çeker. Yüzyıllar boyunca ayakta kalan İvriz Kaya Anıtı, bugün hem arkeolojik değeri hem de Anadolu’nun tarım ve inanç tarihine ışık tutan sembolik anlatımıyla Konya’nın kültürel mirasının en önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Kilistra Antik Kenti", d: "Kilistra Antik Kenti, Konya’nın Meram ilçesi yakınlarında yer alan ve erken Hristiyanlık döneminde önemli bir yerleşim alanı olarak kullanılmıştır. Kapadokya’daki kaya yerleşimlerine benzer şekilde volkanik tüf kayaların oyulmasıyla oluşturulan kent, özellikle 8. ve 9. yüzyıllarda Bizans döneminde dini ve sosyal yaşamın merkezi olmuştur. İçinde kaya kiliseleri, manastırlar, sarnıçlar, mezar odaları ve barınma alanları bulunur; bu düzen hem ibadet hem de günlük yaşam için tasarlanmıştır. Kentin en dikkat çekici yapılarından biri, Aziz Paulus’un vaaz verdiği kabul edilen kilisedir. Zamanla terk edilen yerleşim, günümüze büyük ölçüde sağlam kalıntılarla ulaşmıştır. Bugün Kilistra Antik Kenti, hem mimari özellikleri hem de erken Hristiyanlık tarihine ışık tutan atmosferiyle Konya’nın kültürel mirasının önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "Konya Etli Ekmeği",
+            dishDesc: "Konya Etli Ekmeği, incecik açılan uzun hamurun üzerine, küçük küçük doğranmış dana veya kuzu etinin domates, soğan ve biber salçasıyla harmanlanmış harcının yayılarak taş fırında pişirildiği, genellikle ince ve çıtır kenarlı hazırlanan yöreye özgü ve tescilli bir pide çeşididir."
+        },
+        {
+            name: "Kütahya",
+            artifacts: [
+                {t: "Hıdırlık Mescidi", d: "Hıdırlık Mescidi, Kütahya şehir merkezinde yer alan ve Germiyanoğulları Beyliği döneminde 14. yüzyılda inşa edilmiş önemli bir dini yapıdır. Kesme taş ve tuğla işçiliğiyle yapılan mescit kare planlıdır, üzeri tek kubbe ile örtülmüştür. İç mekânda sade bir düzen hâkimdir, mihrap kısmı taş işçiliğiyle öne çıkar. Yapının en dikkat çekici unsurlarından biri, mescidin yanında yer alan türbedir; burada Germiyanoğulları dönemine ait mezarlar bulunmaktadır. Zamanla çeşitli onarımlar görerek günümüze ulaşan Hıdırlık Mescidi, hem mimari özellikleri hem de tarihî atmosferiyle Kütahya’nın kültürel mirasının önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Hükümet Konağı", d: "Hükümet Konağı, Osmanlı’dan Cumhuriyet’e geçiş sürecinde Anadolu’nun pek çok şehrinde inşa edilen ve devletin idari işlerini yürütmek için kullanılan yapılardan biridir. Genellikle şehir merkezlerinde yer alan bu konaklar, kesme taş ve tuğla işçiliğiyle yapılmış olup geniş avluları, yüksek tavanlı odaları ve resmi toplantı salonlarıyla dikkat çeker. İç mekânda kaymakamlık, mal müdürlüğü, nüfus ve tapu gibi daireler bulunur, böylece halkın devletle olan tüm resmi işlemleri tek bir merkezde yürütülmüştür. Zamanla bazıları restore edilerek müze veya kültür merkezi olarak kullanılmaya başlanmış, bazıları ise hâlen idari görevlerini sürdürmektedir. Bugün Hükümet Konakları, hem mimari özellikleri hem de tarihî işlevleriyle şehirlerin kültürel mirasının önemli parçaları olarak geçmişin izlerini ve devlet geleneğini ziyaretçilere sunmaktadır."},
+                {t: "Alaaddin Keykubat Camii", d: "Alaaddin Keykubat Camii, Konya şehir merkezinde Alaaddin Tepesi üzerinde yer alan ve Anadolu Selçuklu Sultanı I. Alaaddin Keykubat tarafından 13. yüzyılda yaptırılmış önemli bir eserdir. Selçuklu döneminin en büyük camilerinden biri olan yapı, kesme taş işçiliğiyle inşa edilmiş olup geniş avlusu ve çok sütunlu düzeniyle dikkat çeker. Caminin planı bazilikal tarzda düzenlenmiş, iç mekânda ahşap direkler üzerine oturan düz tavan kullanılmıştır. Mihrap kısmı mermer işçiliğiyle öne çıkar, ayrıca caminin içinde Selçuklu sultanlarına ait sandukalar da bulunmaktadır. Zamanla çeşitli onarımlar görerek günümüze ulaşan Alaaddin Keykubat Camii, hem mimari özellikleri hem de tarihî atmosferiyle Konya’nın kültürel mirasının en önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."}
+            ],
+            dish: "Gedikpaşa Mantısı",
+            dishDesc: "Kütahya Mantısı (Gedikpaşa Mantısı), Kayseri mantısından daha büyük porsiyonlar halinde hazırlanan, içine kıyma ve ceviz konularak katlanan hamurların haşlanmasıyla yapılan, üzerine cevizli, yoğurtlu veya salçalı sos gezdirilerek servis edilen, yöreye özgü doyurucu bir ana yemektir."
+        },
+        {
+            name: "Malatya",
+            artifacts: [
+                {t: "Arslantepe Höyüğü", d: "Arslantepe Höyüğü, Malatya'nın 7 kilometre kuzeydoğusunda, Fırat Nehri'nin batı kıyısı yakınındaki Orduzu beldesinde yer almaktadır. Höyük 4,5 hektarlık bir alana yayılır ve yüksekliği 30 metredir. MÖ 5000 yıllarından MS 11. yüzyıla kadar yerleşim görmüştür."},
+                {t: "Malatya Şire Pazarı", d: "Yurdumuzun % 50 civarında kayısı üretiminin yapıldığı Malatya ilinde, Şire Pazarı önemli bir yer tutuyor. Burası adeta kayısı borsasının kalbi. Malatya'da haziran ayında başlayan hasatla, üreticilerin bir yıl boyunca emek verdiği kayısılar kentte uzun yıllardır ticari hayatın merkezi olan bu pazarda satışa sunuluyor."},
+                {t: "Silahlı Mustafa Paşa Hanı", d: "Battalgazi ilçesi Alacakapı mahallesinde bulunan kervansaray, 1637 tarihlidir. Padişah IV. Murat'ın silahtarı Bosnalı Mustafa Paşa tarafından, Halep Mimarbaşı Üstat Mehmet oğlu Üstat Ebubekir'e yaptırılmıştır. 68x76 metrelik dikdörtgen bir alan üzerine, açık avlu ve kapalı hol olarak inşa edilmiştir."}
+            ],
+            dish: "Gırık",
+            dishDesc: "Gırık yemeği, özellikle Mardin, Siirt ve çevresinde yapılan, ince bulgurun yoğrularak minik taneler haline getirildiği ve nohutla birlikte et suyu ya da kemik suyunda pişirildiği yöresel, sulu ve doyurucu bir yemektir. Yöresine göre içine kuşbaşı et veya kıyma da eklenebilir; piştikten sonra üzerine tereyağında kızdırılmış nane veya pul biber gezdirilerek servis edilir. Köy mutfağı geleneğinden gelen bu yemek hem besleyici olması hem de özellikle kış aylarında sıcak tüketilmesiyle bilinir"
+        },
+        {
+            name: "Manisa",
+            artifacts: [
+                {t: "Sardes Antik Kenti", d: "Sardis, Manisa'nın Salihli ilçesine bağlı Sart Mahallesi yakınlarında bulunan ve Lidya devletine başkentlik yapmış antik kenttir. MÖ 1300'de kurulup MS 1200'de yıkılmıştır. Salihli merkezine 9 km, İzmir'e 82 km uzaklıkta olup İzmir-Ankara karayolunun iki yanına yayılmıştır."},
+                {t: "Aigai Antik Kenti", d: "Aigai (Grekçe: Αἰγαί veya Grekçe: Αἰγαῖαι; Latince: Aegae veya Latince: Aegaeae), Manisa ilinin Yunusemre ilçesinde Köseler Köyü'nün 2 km güneyindeki Yunt Dağlarının tepelerinden birisi olan Gün Dağı'nın zirvesinde kurulmuş olan, kısmen ayaktaki harabelerden ibaret bir antik kenttir. Nemrut Kale adıyla da bilinir."},
+                {t: "Yeni Han", d: "Hacı Mehmet Sadık Bey tarafından yaptırılmıştır. 19. yy.'la tarihlenir. Dıştan dışa 47 x 38 m. ölçülerinde, dikdörtgen planlı, avlulu, ahırlı, iki katlı bir ticaret hanıdır. Ana girişe geç devirlerde ilaveler yapılmıştır."}
+            ],
+            dish: "Nohutlu Mantı",
+            dishDesc: "Manisa usulü nohutlu mantı, Manisa mutfağına ait geleneksel bir mantı çeşididir. İnce açılan hamur 2,5–3 cm karelere kesilir ve içine haşlanıp püre haline getirilmiş nohut konur, köşeler kapatılır. Önce fırında pişirilir, sonra et veya tavuk suyunda haşlanır; servis edilirken sarımsaklı yoğurt ve kızdırılmış tereyağı-pul biber ile lezzetlendirilir. Manisa’nın yöresel yemekleri arasında sevilen bir lezzettir."
+        },
+        {
+            name: "Mardin",
+            artifacts: [
+                {t: "Dara Antik Kenti", d: "Mezopotamya'nın en önemli yerleşim yerlerinden birisi olan Dara, İmparator Anastasius'un (491-518) girişimleriyle 505 yılında, Doğu Roma İmparatorluğu'nun doğu sınırını Sasanilere karşı korumak için askeri amaçlı bir garnizon kenti olarak inşa ettirdiği sanılmaktadır."},
+                {t: "Kasımiye Medresesi", d: "Günümüze kadar mükemmel yapısıyla ayakta kalabilen medresenin yapımına Artuklu Dönemi'nde başlanmış ve Akkoyunlu Hükümdarı Cihangiroğlu Kasım Padişah döneminde 1457-1502 yıllarında tamamlanmıştır. İki katlı, kubbeli, tek ve açık avlulu medresenin inşasında düzgün kesme taş kullanılmıştır."},
+                {t: "Deyrulzafaran", d: "Yukarı Mezopotamya'nın en ünlü tarihi yapıtlarından biri olan Deyrulzafaran Manastırı, Mardin'e 5-10 dakikalık mesafede. Süryani Kadim cemaatinin dini eğitim merkezi olan manastır, 4. yüzyıla tarihlendirilir. Manastır halen Süryani Kilisesi'nin önemli merkezlerinden biri olarak faal durumda."}
+            ],
+            dish: "Kaburga Dolması",
+            dishDesc: "Kaburga dolması, Güneydoğu Anadolu’da özellikle Siirt (ayrıca Mardin) yöresine ait geleneksel bir yemektir. Kuzu kaburgasının içi pirinç, et, baharat ve kuruyemişle doldurulur, fırında uzun süre pişirilir. Özel günlerde yapılan gösterişli bir yemektir."
+        },
+        {
+            name: "Mersin",
+            artifacts: [
+                {t: "Mamure Kalesi", d: "Mamure Kalesi, Akdeniz kıyı şeridinde zamanımıza sağlam ulaşabilmiş Türk Kalelerinden biridir. 2012 yılında UNESCO Dünya Mirası Geçici Listesine alınan Kale Anamur'un doğusunda, Antalya- Mersin kara yolu üzerinde, Anamur'a 6 km mesafede Bozdoğan Köyü sınırları içerisindedir."},
+                {t: "Olba Antik Kenti", d: "Mersin’in Silifke ilçesinde yer alır. Helenistik dönemde Olba Krallığı’nın merkezi ve önemli bir ticaret şehridir. Olba aynı zamanda önemli bir dinsel merkez olmuştur. Özellikle Hıristiyanlık döneminde bu durum yazılı kaynaklar dışında dinsel mimari kalıntılarda da kendini göstermektedir. Olba akropolisinin batısında bulunan büyük kilise kalıntısı, akropolis üzerinde yer alan küçük kilise kalıntıları ve su kemerinin bulunduğu akropolisin doğusundaki vadide geniş bir alana yayılan manastır kalıntıları bunlar arasında sayılabilir."},
+                {t: "Zeus Tapınağı", d: "Olimpos Zeus Tapınağı (Grekçe: Ναός του Ολυμπίου Διός, Naos tu Olimpiu Dios), Yunanistan'ın başkenti Atina'da bulunan bir Antik Yunan tapınağıdır. Tapınak, Olimpos tanrılarının başı sıfatıyla ortaya çıkan Zeus'a adanmıştır."}
+            ],
+            dish: "Tantuni",
+            dishDesc: ""
+        },
+        {
+            name: "Muğla",
+            artifacts: [
+                {t: "Knidos Antik Kenti", d: "Cudi Dağı (Arapça: ٱلْجُودِيّ, el-Jūdiyy; Kürtçe: Cûdî; Aramice: קרדו, Qardū), Türkiye'nin Şırnak ilinin Silopi ilçesinde yer alan, 2.144 metre (6.935 ft) yüksekliğe sahip bir dağdır. Erken Hristiyanlık geleneği ve İslam'da, Tufan'dan sonra Nuh'un Gemisi'nin indiği yer olduğuna inanılır."},
+                {t: "Kral Mezarları (Dalyan)", d: "Üç tapınak tipinden biri olan ve halk arasında “Kral Mezarı” olarak bilinen bu mezar diğer iki mezara göre nispeten daha sağlam kalmıştır. Doğu ante duvarının orta bölümündeki “Hermapias Oğlu Amintas” yazısı nedeniyle Amintas Mezarı olarak isimlendirilmiş olan ve MÖ 4. yüzyıla tarihlenen İon düzenli in antis (anteler arasındaki iki sütunun bulunduğu tapınak tipi) planlı bir tapınağın ön cephesinin kayaya yansıtılmış biçimidir."},
+                {t: "Marmaris Kalesi", d: "Marmaris Kalesi, Muğla’nın Marmaris ilçesinde limanın hemen arkasında yer alan ve geçmişi Antik Çağ’a kadar uzanan önemli bir tarihi yapıdır. Günümüzde görülen kale 1522’de Kanuni Sultan Süleyman’ın Rodos seferi sırasında onarılarak güçlendirilmiş, çevre savunmasında önemli rol oynamıştır. Kale; surları, burçları, avlusu ve küçük odalarıyla tipik bir Osmanlı dönemi savunma yapısı görünümündedir ve günümüzde Marmaris Müzesi olarak kullanılmaktadır. Hem tarihî kalıntıları hem de kaleden görülen Marmaris Körfezi manzarasıyla kentin en çok ziyaret edilen yerlerinden biridir."}
+            ],
+            dish: "Sündürme",
+            dishDesc: "Sündürme, Türkiye’nin farklı yörelerinde bilinen ve kahvaltılık olarak sevilen bir lezzettir. Bazı yerlerde Ege (Muğla–Fethiye) mutfağında tereyağı, mısır unu ve peynirin birlikte pişirilmesiyle yapılır; peynir eriyip uzadığı için bu isimle anılır."
+        },
+        {
+            name: "Muş",
+            artifacts: [
+                {t: "Haspet Kalesi", d: "Haspet Kalesi, Muş'un güneyindeki Kızıl Ziyaret Dağı'nın doğu uzantısındadır. Ovaya hâkim bir karakol konumundadır. Surları ve iki kulesi kısmen ayaktadır. Diğer kısımları doğal afetlerde yıkılmıştır."},
+                {t: "Kutsal Havariler Manastırı", d: "Arak Kilisesi’nin işçilik ve malzemesinde Roma üslubu göze çarpmaktadır. Roma-Sasani mücadelesine sahne olan ve MS 226-624 yılları arasında yaklaşık 400 yıl boyunca Sasani hakimiyeti altında kalan bölgede yer alan bu manastır, bir rivayete göre, Sasanilerce iyi niyet ve güç gösterisi olarak Romalı mimar ve ustalara yaptırılarak hediye edilmiştir. Manastırın, yaklaşık 250 metre ilerisinde büyük bir çan kulesi mevcuttur."},
+                {t: "Yıldızlı Han", d: "1307'de Miralay Seyfi Bey tarafından yaptırılan Yıldızlı Han, Muş şehir merkezindedir. Erzurum-Muş-Bitlis güzergahını takip eden tarihî İpek Yolu üzerindedir. 613 metrekare üzerine kurulmuştur ve iki katlıdır. Alt katı kesme taştan, üst katı Selçuklu mimari yapısına uygun olarak kerpiçten yapılmıştır."}
+            ],
+            dish: "Cavbelek",
+            dishDesc: "Cavbelek, Doğu Anadolu’nun Muş yöresine ait geleneksel bir yemektir. Bulgur unu suyla pişirilir, üzerine yörede “kurut” denilen kurutulmuş yoğurt (veya yoğurtlu ayran kıvamı) eklenir; içine sarımsak ve soğan karıştırılır. Son olarak kekikli tereyağı gezdirilerek servis edilir. Muş’un yerel mutfağında kahvaltı veya yemek olarak sevilen doyurucu bir lezzettir."
+        },
+        {
+            name: "Nevşehir",
+            artifacts: [
+                {t: "Kaymaklı Yeraltı Şehri", d: "Kaymaklı Yeraltı Şehri, Nevşehir’in Kapadokya bölgesinde yer alan ve bölgenin en büyük yeraltı yerleşimlerinden biridir. Volkanik tüf kayaların oyulmasıyla oluşturulan şehir, Bizans döneminde özellikle Arap akınlarına karşı halkın sığınma ve korunma amacıyla kullanılmıştır. Yeraltı şehri sekiz katlıdır, ancak günümüzde dört katı ziyarete açıktır. İçinde dar koridorlar, odalar, erzak depoları, şarap mahzenleri, su kuyuları, kiliseler ve havalandırma bacaları bulunur. Kapı girişlerinde taş sürgü sistemleri kullanılarak güvenlik sağlanmıştır. Bu düzen, yeraltında uzun süre yaşamaya imkân tanıyacak şekilde tasarlanmıştır."},
+                {t: "Uçhisar Kalesi", d: "Uçhisar Kalesi, Nevşehir’in Kapadokya bölgesinde yer alan ve bölgenin en yüksek noktası olarak bilinen doğal bir kaya oluşumudur. Tüf kayaların oyulmasıyla şekillenen kale, tarih boyunca hem savunma hem de barınma amacıyla kullanılmıştır. İçinde odalar, geçitler, sarnıçlar ve depolar bulunur; dar koridorlar sayesinde güvenlik sağlanmıştır. Kale, Kapadokya’nın en geniş panoramik manzarasını sunar; buradan Erciyes Dağı, Hasan Dağı ve bölgedeki vadiler görülebilir. Bizans döneminden itibaren aktif olarak kullanılan Uçhisar, çevredeki yerleşimlerle birlikte Kapadokya’nın stratejik merkezlerinden biri olmuştur. Bugün ise hem tarihî atmosferi hem de eşsiz manzarasıyla bölgenin en çok ziyaret edilen turistik noktalarından biridir."},
+                {t: "Avanos Çömlek Atölyeleri", d: "Avanos Çömlek Atölyeleri, Nevşehir’in Avanos ilçesinde Kızılırmak Nehri kıyısında yer alan ve bölgenin binlerce yıllık çömlekçilik geleneğini yaşatan önemli kültürel merkezlerdir. Hititler döneminden beri süregelen bu sanat, Avanos’un kırmızı renkli, demir oksitli toprağı sayesinde özel bir karakter kazanmıştır. Atölyelerde çark üzerinde şekillendirilen kaplar, testiler, tabaklar ve süs eşyaları hem günlük kullanım hem de turistik amaçla üretilir. Ziyaretçiler, ustaların el emeğini izleyebilir, hatta çömlek çarkında kendi denemelerini yaparak bu geleneğe katılabilir. Bugün Avanos Çömlek Atölyeleri, hem Anadolu’nun en eski el sanatlarından birini yaşatan merkezler hem de Kapadokya turizminin en canlı kültürel duraklarından biri olarak Nevşehir’in mirasını ziyaretçilere sunmaktadır."}
+            ],
+            dish: "Dolaz",
+            dishDesc: "Un kavurması ve sütün birleştiği, üzerine pekmez veya ceviz eklenerek servis edilen geleneksel bir Nevşehir tatlısıdır."
+        },
+        {
+            name: "Niğde",
+            artifacts: [
+                {t: "Niğde Kalesi", d: "Niğde Kalesi, şehrin merkezindeki yüksek bir tepe üzerinde yer alan ve kökleri antik dönemlere uzanan önemli bir yapıdır. İlk temelleri M.Ö. 8. yüzyılda atılmış, Bizans ve Selçuklu dönemlerinde onarımlar görmüş, özellikle 10. yüzyılda üç surla çevrilerek yeniden imar edilmiştir. Zamanla surların büyük kısmı yıkılmış, bazı bölümleri evlerin duvarlarına dâhil edilmiştir. Bugün kuzeydoğudaki hisar kısmı ayakta kalmış, Sungurbey Camisi karşısındaki surlar restore edilmiştir. Batı tarafındaki burçlar kaybolsa da ana kule hâlâ şehrin siluetine hâkimdir. İç kısımdaki odalar harap olsa da kalenin ihtişamı hissedilmektedir. Niğde Kalesi, taş işçiliği ve stratejik konumuyla geçmişin savunma anlayışını yansıtır; bugün ise Niğde’nin kültürel mirasının canlı bir parçası olarak ziyaretçilere geçmişle bağ kurma imkânı sunar."},
+                {t: "Gümüşler Manastırı", d: "Gümüşler Manastırı, Niğde’nin Gümüşler beldesinde kayalara oyulmuş geniş bir kompleks olarak dikkat çeker. Bizans döneminde, özellikle 8. ve 12. yüzyıllar arasında kullanıldığı düşünülen manastır, Kapadokya bölgesinin kaya oyma geleneğini yansıtan önemli bir örnektir. İçinde kilise, yaşam alanları, mutfak, erzak depoları ve çeşitli odalar bulunur. Kilise kısmı tek nefli olup apsis bölümünde fresklerle süslenmiştir; bu fresklerde İncil’den sahneler ve aziz tasvirleri yer alır. Özellikle “Gülümseyen Meryem” freski, Anadolu’daki en dikkat çekici Bizans resimlerinden biri olarak kabul edilir. Manastırın iç mekân düzeni, hem dini hem de günlük yaşamın izlerini taşır; dar geçitler, gizli odalar ve çok katlı yapısı ziyaretçilere dönemin yaşam biçimini hissettirir. Bugün Gümüşler Manastırı, hem mimari özellikleri hem de freskleriyle Niğde’nin tarihî ve kültürel mirasının en önemli parçalarından biri olarak ziyaretçilere geçmişin izlerini sunmaktadır."},
+                {t: "Şah Mescidi", d: "Şah Mescidi, Niğde şehir merkezinde yer alan ve 15. yüzyılda inşa edilen Osmanlı dönemi eserlerinden biridir. Kareye yakın planlı yapısı, kesme taş işçiliği ve sade mimarisiyle dikkat çeker. Tek kubbeli olarak tasarlanan mescidin giriş kapısı taş işçiliğinin zarif örneklerini sergilerken, iç mekân düzeni dönemin mimari anlayışını yansıtır. Özellikle mihrap kısmındaki ince taş işçiliği yapıya ayrı bir değer katmaktadır. Yüzyıllar boyunca çeşitli onarımlar görerek günümüze ulaşan mescit, hem ibadet mekânı olarak işlevini sürdürmüş hem de mahalle yaşamının sosyal ve kültürel buluşma noktalarından biri olmuştur. Bugün hâlâ ibadete açık olan Şah Mescidi, Osmanlı taş işçiliğinin inceliklerini ve tarihî atmosferini koruyarak Niğde’nin kültürel mirasının canlı bir parçası olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Niğde Tarhanası",
+            dishDesc: "Niğde tarhanası, Niğde yöresine ait geleneksel bir tarhana çorbası çeşididir. Klasik tarhana gibi yoğurt ve buğday karışımının mayalandırılıp kurutulmasıyla hazırlanır; kuru tarhana pişirilerek yoğun kıvamlı çorba hâline getirilir. Pişirirken genellikle sarımsak, salça, tereyağı ve nane gibi malzemelerle lezzetlendirilir ve sıcak servis edilir. Yörede sıkça yapılan ve özellikle kış aylarında tercih edilen bir çorbadır."
+        },
+        {
+            name: "Ordu",
+            artifacts: [
+                {t: "Ünye Kalesi", d: "2500 yıllık bir geçmişe sahip, sarp kayalıklar üzerine kurulu Pontus ve Osmanlı izleri taşıyan bir kaledir.Ünye Kalesi, Ordu'ya bağlı Ünye ilçesinde, Ünye kentinin 5 km güneydoğusunda eski çağlardan kalmış bir kaledir. Kaleköy'ün sınırları içindedir. Çaleoğlu Kalesi adıyla da bilinir. 2500 yıllık bir geçmişe sahip olduğu tahmin edilen kalenin Pontus, Roma, Bizans ve Osmanlılarca kullanıldığı düşünülmektedir."},
+                {t: "Paşaoğlu Konağı", d: "Paşaoğlu Konağı, taş işçiliği dikkat çeken, iyi korunmuş bir sivil mimarlık örneğidir. Ordu'nun zengin eşraflarından Paşaoğlu Hüseyin Efendi tarafından 1896 yılında yaptırılmıştır. Konak, bahçesiyle beraber 625 metrekarelik bir alanı kaplar. Konağın taşları Ünye'den, ahşap malzemesi Romanya'dan getirilmiştir."},
+                {t: "Taşbaşı Kilisesi", d: "Taşbaşı Kilisesi, Türkiye'nin Ordu kentindeki Taşbaşı mahallesinde bulunan eski bir Rum Ortodoks kilisesi. 1853'te inşa edilen tarihî kilise 1937-1977 yılları arasında cezaevi olarak da kullanılmış, 1983 yılında Türkiye Cumhuriyeti Kültür ve Turizm Bakanlığı tarafından ilk kez restore edilmiştir."}
+            ],
+            dish: "Gilik Peyniri",
+            dishDesc: "Gilik peyniri, Türkiye’nin Karadeniz Bölgesi’nden Ordu’nun Mesudiye ilçesine ait yöresel bir peynirdir. Mesudiye yaylalarında otlayan hayvanların sütünden yapılır; peynir toprak küplere basıldıktan sonra yaklaşık 3–6 ay boyunca mağaralarda doğal koşullarda olgunlaştırılır, bu da ona kendine özgü bir aroma ve doku kazandırır. Çoğunlukla kahvaltılarda veya yemeklerde tüketilir ve coğrafi işaret tescili için çalışmalar sürmektedir."
+        },
+        {
+            name: "Osmaniye",
+            artifacts: [
+                {t: "Toprakkale", d: "Osmaniye ilinin güneybatısında bulunan Toprakkale İlçesi; güneyde Hatay, batıda Adana, doğu ve kuzeyinde Osmaniye ili ile çevrilidir. Yüzölçümü 130 km2 olan Toprakkale ilçesinin toplam nüfusu 2000'de yapılan nüfus sayımına göre 14519'dur. Bu nüfusun 3/4 'ünden fazlası ilçe merkezinde yaşamaktadır."},
+                {t: "Envar-ül Hamit Camii", d: "Camii Tarihi özelliğe sahip olan ENVAR-ÜL HAMİT CAMİİ 4000m2 alan üzerine kurulmuştur. Camii 1890 yılında Hacı Hüseyin Efendi ve Hacı BİCİK Efendi tarafından yaptırılmıştır. 3000 kişi kapasiteli olup,taş duvar,çatı betondan oluşmaktadır. Camii alanı içerisinde müftülük misafirhanesi ve toplantı salonu, şadırvan, su kuyusu, tuvalet, şehitlik ve tek şerefeli minare vardır. 1930 yılında restoresi yapılmıştır."},
+                {t: "Kırmıtlı Kuş Cenneti", d: "Kırmıtlı Kuş Cenneti, Kastabala Vadisi'nde bulunan kuş alanlarından biridir. Bölgede gözlemlenen önemli türlerden bazıları şunlardır: Gece Balıkçılı, Yalıçapkını, Alaca Yalıçapkını ve İzmir Yalı. Kırmıtlı Kuş Cenneti bugüne kadar tespit edilmiş 250 kuş türü bulunmaktadır."}
+            ],
+            dish: "Yer Fıstığı",
+            dishDesc: "Yer fıstığı, dünyanın tropik ve subtropik bölgelerinde yetişen bir baklagil bitkisidir. Türkiye’de özellikle Güneydoğu Anadolu ve Akdeniz Bölgeleri (Adana, Mersin, Gaziantep) üretim açısından öne çıkar. Toprak altında yetişen meyveleri çerezlik, yağlık veya yemeklik olarak kullanılır. Ayrıca fıstık ezmesi, tatlı ve tuzlu atıştırmalıkların yapımında yaygın olarak kullanılır."
+        },
+        {
+            name: "Rize",
+            artifacts: [
+                {t: "Mikron Köprüsü", d: "Mikron Köprüsü, Rize'nin Çamlıhemşin ilçesinde bulunan bir kemer köprüdür. 41 metre uzunluğundadır. 3.1 metre genişliğinde olan köprü, 11 metre yüksekliğindedir. 19. yüzyılda inşa edildiği tahmin edilmektedir."},
+                {t: "Ciha Kalesi", d: "Ciha Kalesi (Lazca: Lamğoşi Cixa), Rize ilinin Pazar ilçesinde bulunan bir kaledir. Kalenin haberleşme ve gözetleme amacıyla kullanıldığı ve 14. yüzyılda Cenevizliler tarafından yapıldığı tahmin edilmektedir. Pazar ilçesine 7 kilometre uzaklıktadır. Hemşin Deresi'nin doğusunda kalmaktadır."},
+                {t: "Hemşin Evleri", d: "Rize'de ormana yakın yerlerdeki yayla evleri ahşaptır. Ahır olan alt kat taş; mutfak, kiler, oturma ve yatma yeri olarak kullanılan üst kat ise kalın tahtadan yapılır. Çatı, “hartama”, “harduma”, “hartuma” ya da “hartıma” denilen yaklaşık 1,5-2 cm kalınlığındaki çam tahtalarla örtülür."}
+            ],
+            dish: "Mısır Ekmeği",
+            dishDesc: "Mısır ekmeği, Türkiye’nin özellikle Karadeniz ve Doğu Anadolu bölgelerine ait geleneksel bir ekmek türüdür. Ana malzemesi mısır unu olup, bazen buğday unu ile karıştırılarak hazırlanır. Hamur sacda, fırında veya saç tava üzerinde pişirilir; kahvaltılarda ve yemeklerin yanında sıkça tüketilir."
+        },
+        {
+            name: "Sakarya",
+            artifacts: [
+                {t: "Justinianus Köprüsü", d: "Bizans İmparatoru Justinianus (527-565) tarafından MS 558-560 yıllarında yaptırılan bu taş köprü, 365 metre uzunluğunda, 9,85 metre genişliğinde olup toplam 12 kemerlidir. Köprünün batı ucunda tak izi, doğu ucunda apsisli yapı ve köprü ile ilgili tonozlu yapı kalıntıları bulunmaktadır."},
+                {t: "Tarihi Çark", d: "Bugünkü Çark Suyu üzerine 1581-1585 tarihleri arasında Ada Karyesinin ihtiyacına yönelik olarak bir değirmen yapılır. Yaklaşık 250 yıla yakın hizmet veren bu değirmen yerine, 1734 yılında hayırsever Devoğlu Mustafa tarafından İlkel de olsa bir “dönme dolap”/“çark” yapılarak ve arklar-kanallar açılarak, Çark suyu Orta Camii çeşmesine ve Adapazarı’na içme suyu olarak taşınır."},
+                {t: "Sakarya Müzesi", d: "Atatürk Evi olarak da bilinen Sakarya Müzesi, Mustafa Kemal Atatürk’ün Sakarya ziyareti sırasında konakladığı evin restore edilmesiyle hizmete açılmış. Onlarca medeniyete ev sahipliği bilinen Sakarya ve çevresinde yapılan kazılarda elde edilen, Roma ve Osmanlı dönemine kadar uzanan pek çok paha biçilmez eserin sergilendiği müzede şehrin kültürünü ve yüzlerce yıllık yaşam tarzını anlayabileceğin etnografya bölümünü de bulunuyor."}
+            ],
+            dish: "Islama Köfte",
+            dishDesc: "Islama köfte, Adapazarı'nın yöresel lezzetlerinden olan bir yemektir. Dilimlenmiş ekmekler biberli ve yağlı et suyuna batırılır ve köftelerle birlikte ızgaralanır. Adapazarı Islama Köftesi 08.01.2013 tarihinde Türk Patent ve Marka Kurumu tarafından tescillenmiş ve coğrafi işaret almıştır."
+        },
+        {
+            name: "Samsun",
+            artifacts: [
+                {t: "Bandırma Gemi Müzesi", d: "Türkiye Cumhuriyeti’nin kuruluşunda önemli bir rolü olan Bandırma Gemisi, 1878 yılında Glasgov'da Trocadero ismiyle inşa edilmiş ve sorasında Kymi adıyla uzun yıllar yük taşımıştır. 12 Aralık 1891 yılında batan gemi çıkarılarak onarılmış ve aynı yıl içinde yeniden yüzdürülmüştür."},
+                {t: "Onur Anıtı", d: "Cumhuriyet Meydanı’nın hemen yanı başında, Atatürk Anıtı’nı çevreleyen park, Samsun’un ilk parkıdır. Bu alan; çevre düzenlemesiyle, süs havuzları ve elbette Atatürk Anıtı’yla Samsun'a gelen ziyaretçilerin ilk durak noktasıdır."},
+                {t: "Amazon Anıtı", d: "Amazon Adası, Amisos Tepesi'nin yamacında oluşturulan ve ismini Themiskira'da yaşadıkları düşünülen Amazonlardan alan yapay ada. Adada Amazon Heykeli, Amazon kanalı, suni kayak pisti, balık restoranları ve piknik sahaları yer almaktadır. İlerleyen dönemlerde su parkı, fitness center ve spor tesisleri de inşa edilmesi planlanmaktadır."}
+            ],
+            dish: "Bafra Pidesi",
+            dishDesc: "Bafra pidesi, Samsun’un Bafra ilçesine ait geleneksel bir pide türüdür. İnce uzun şekli ve gevrek kenarlarıyla bilinir. Hamuru buğday unundan yapılır, üzerine genellikle kıyma, peynir, yumurta veya sade olarak hazırlanabilir. Taş fırında pişirilir ve yöresel sofralarda sıkça tercih edilir."
+        },
+        {
+            name: "Siirt",
+            artifacts: [
+                {t: "Tillo Kalesi", d: "Tillo Kalesi, Siirt’in Tillo (Aydınlar) ilçesinde, çevreye hâkim yüksek ve kayalık bir tepe üzerinde kurulmuştur. Yapım tarihi kesin olarak bilinmemekle birlikte, Orta Çağ’da savunma ve gözetleme amacıyla kullanıldığı düşünülmektedir. Kale, bölgenin stratejik öneminden dolayı farklı dönemlerde onarım görmüş ve uzun süre yerleşimin güvenliğini sağlamıştır. Doğal kayalıklar üzerine inşa edilmesi, onu hem dayanıklı hem de ulaşılması zor bir yapı hâline getirmiştir. Günümüze sur kalıntıları ve bazı yapı izleri ulaşan Tillo Kalesi, Tillo’nun ilim ve kültür merkezi kimliğiyle birlikte tarihî değer taşıyan önemli bir yapıdır. Bugün harabe durumda olsa da bulunduğu konum sayesinde etkileyici bir manzaraya sahiptir ve ziyaretçilerin ilgisini çekmektedir."},
+                {t: "Tillo Ören Yeri", d: "Tillo Ören Yeri, Siirt’in Tillo ilçesinde yer alan ve geçmişte önemli bir yerleşim alanı olan tarihî bir bölgedir. Bölge, özellikle Orta Çağ’dan itibaren ilim, kültür ve din merkezi olarak öne çıkmıştır. Burada cami kalıntıları, medrese izleri, mezar yapıları ve eski yerleşime ait taş yapılar bulunmaktadır. Ören yerindeki yapılar genellikle sade mimariye sahiptir ve dönemin yaşam biçimini yansıtır. Tillo, İbrahim Hakkı Hazretleri gibi önemli âlimlerle anıldığı için ören yeri hem tarihî hem de manevi bir değer taşır. Günümüzde büyük kısmı kalıntı hâlinde olsa da Tillo Ören Yeri, geçmişin izlerini görmek ve bölgenin tarihî dokusunu hissetmek isteyenler için önemli bir ziyaret noktasıdır."},
+                {t: "Siirt Saat Kulesi", d: "Siirt Saat Kulesi, Siirt şehir merkezinde yer alan ve kentin simgelerinden biri olan tarihî bir yapıdır. Osmanlı döneminde, II. Abdülhamid devrinde inşa edildiği bilinmektedir. Kesme taştan yapılan kule, sade ve sağlam mimarisiyle dikkat çeker. Zamanı halka duyurmak ve şehir yaşamını düzenlemek amacıyla yapılmıştır. Yüksekliğiyle çevresinden kolayca görülebilen Siirt Saat Kulesi, yıllar içinde onarımlar geçirmiştir. Günümüzde hem tarihî değeri hem de şehir belleğindeki yeriyle Siirt’in önemli yapıları arasında yer almaktadır."}
+            ],
+            dish: "Büryan Kebabı",
+            dishDesc: "Büryan kebabı, özellikle Siirt ve Bitlis yöresine özgü, kuyu tandırda pişirilen geleneksel bir et yemeğidir. Genellikle oğlak veya kuzu eti, yerin altına açılmış derin tandır kuyusuna sarkıtılarak kendi yağıyla ağır ağır pişirilir; bu yöntem sayesinde dışı kızarık, içi yumuşak ve sulu bir doku oluşur. Pişen et kemikten kolayca ayrılır ve çoğunlukla ince pide ekmeğinin üzerine servis edilir; yanında tuz, isot veya domates–soğan gibi sade garnitürlerle sunulur. Yağlı fakat ağır olmayan tadı ve tandır aromasıyla Anadolu mutfağının en köklü kebap türlerinden biri kabul edilir."
+        },
+        {
+            name: "Sinop",
+            artifacts: [
+                {t: "Tarihi Sinop Cezaevi", d: "Tarihi Sinop Cezaevi, Sinop Kalesi’nin surları içinde yer alan ve Türkiye’nin en tanınmış tarihî cezaevlerinden biridir. Yapının temelleri Selçuklu dönemine kadar uzanmakta, cezaevi olarak ise özellikle Osmanlı ve Cumhuriyet dönemlerinde kullanıldığı bilinmektedir. Kalın taş duvarları, dar ve karanlık koğuşlarıyla ünlü olan cezaevi, kaçılması zor yapısıyla tanınmıştır. Birçok ünlü yazar ve düşünür burada ceza yatmış, bu durum yapıya kültürel bir değer kazandırmıştır. Günümüzde müze olarak hizmet veren Tarihi Sinop Cezaevi, geçmişteki yaşam koşullarını yansıtan yapısıyla ziyaretçilerin yoğun ilgisini çekmektedir."},
+                {t: "Sinop Kalesi", d: "Sinop Kalesi, Karadeniz kıyısında yer alan Sinop ilinin en önemli tarihî yapılarından biridir. İlk olarak MÖ 7. yüzyılda kurulduğu, Roma, Bizans ve Selçuklu dönemlerinde onarılarak kullanıldığı bilinmektedir. Kale, hem karadan hem denizden gelebilecek saldırılara karşı kenti korumak amacıyla inşa edilmiştir. Kalın ve yüksek surları, burçları ve denize uzanan yapısıyla güçlü bir savunma sistemi oluşturur. Tarih boyunca şehrin güvenliğinde önemli rol oynayan Sinop Kalesi, Osmanlı döneminde de kullanılmıştır. Günümüzde büyük bölümü ayakta olan kale, tarihî dokusu ve deniz manzarasıyla ziyaretçilerin ilgisini çekmektedir."},
+                {t: "Pervane Medresesi", d: "Sinop Pervane Medresesi, Sinop’ta Selçuklu dönemine ait önemli bir eğitim yapısıdır. 13. yüzyılda, Selçuklu devlet adamı Muinüddin Pervane tarafından yaptırılmıştır. Medrese, dönemin ilim anlayışını yansıtan sade ve işlevsel bir mimariye sahiptir. Taş malzeme kullanılarak inşa edilen yapı, açık avlu etrafına yerleştirilmiş mekânlardan oluşur. Uzun yıllar eğitim ve öğretim faaliyetlerinde kullanılan Pervane Medresesi, zamanla farklı amaçlarla değerlendirilmiştir. Günümüzde restore edilerek kültürel etkinliklere ve el sanatları çalışmalarına ev sahipliği yapan önemli bir tarihî yapı olarak varlığını sürdürmektedir."}
+            ],
+            dish: "Sinop Mantısı",
+            dishDesc: "Sinop Mantısı minik bohçalar şeklinde kapatılan 1 - 2 mm kalınlığında açılan hamurların içine yağsız ve sinirsiz dana kıyma konulup kulak şeklinde büküldükten sonra haşlanması suretiyle üretilen ve yarısının ceviz içiyle diğer yarısının ise sarımsaklı yoğurtla aynı tabakta servisi yapılan mantıdır."
+        },
+        {
+            name: "Sivas",
+            artifacts: [
+                {t: "Divriği Ulu Camii", d: "Divriği Ulu Camii ve Darüşşifası olarak bilinen bu yapı topluluğu, cami, darüşşifa ve türbeden meydana gelen bir külliyedir. Anadolu Selçuklu Devleti'ne bağlı Mengücek Beyliği döneminde inşa edilmiştir. Ulu Cami, Süleyman Şah'ın oğlu Ahmet Şah tarafından; Darüşşifa ise eşi Melike Turan Melek tarafından yaptırılmıştır."},
+                {t: "Çifte Minareli Medrese", d: "Çifte Minareli Medrese, il merkezi Tarihi Kent Meydanı'nda bulunmaktadır. Kitabesine göre 1271 yılında Vezir Sahip Şemseddin Muhammed Cüveynî tarafından yaptırılmıştır. Selçuklu döneminin en anıtsal, aynı zamanda en fazla tahribat ve yıkıma uğramış yapılarından biridir. Günümüze sadece doğu cephe ayakta kalmıştır."},
+                {t: "Sivas Kalesi", d: "1243 yılında Selçuklu ve Moğol orduları arasındaki Kösedağ Savaşı öncesinde yapılan bu tamiri anlatan kale kitabesi Sivas Müzesi'nde korunmaktadır. Kenti tamamen kuşatan dış surların beş veya yedi kapısı vardır. Kapı sayılarındaki değişiklikler, her onarımda yeni kapıların açılması veya kapatılmasından kaynaklanmıştır."}
+            ],
+            dish: "Madımak",
+            dishDesc: "Madımak, Türkiye’nin özellikle Orta Anadolu ve Güneydoğu Anadolu bölgelerinde yetişen, yaprakları yenilebilen bir bitkidir. Genellikle sebze yemeği olarak pişirilir; haşlanıp zeytinyağı, soğan ve baharatlarla tatlandırılır. Özellikle Sivas ve çevresi mutfağında yöresel bir lezzet olarak bilinir."
+        },
+        {
+            name: "Şanlıurfa",
+            artifacts: [
+                {t: "Göbeklitepe", d: "Şanlıurfa kent merkezinin 18 kilometre kuzeydoğusunda, Örencik Köyü yakınlarındadır. Alan 1963 yılında, İstanbul ve Chicago Üniversitelerinin ortaklığıyla gerçekleştirilen bir yüzey araştırması sırasında keşfedilmiş ve “V52 Neolitik Yerleşimi” olarak tanımlanmıştır. Alanın gerçek değeri, 1994 yılından sonra başlatılan kazı çalışmaları ile ortaya çıkmaya başlamıştır. Bu çalışmalar sonrasında, Göbeklitepe’nin 12000 yıl öncesine uzanan bir kült merkezi olduğu anlaşılmıştır."},
+                {t: "Harran Evleri", d: "Harran evleri, surların içinde, bitişik bindirme yöntemi ile yapılmış sık dokulu ve toplu, kubbeli evlerdir. Evler komşuların akraba olmasından dolayı yan yanadır. Evin odaları içeriden birbirine bağlıdır. İslam anlayışına göre evler selamlık ve haremlik olarak iki kısma ayrılmıştır."},
+                {t: "Şuayp Şehri", d: "Şuayip Şehri, Roma döneminde (M.S. 4-5. yüzyıl) kurulduğu düşünülen bir yerleşim yeridir. Şanlıurfa'nın Harran ilçesine bağlı bir mahalledir. Şuayb peygamber bu bölgede yaşamıştır."}
+            ],
+            dish: "Hıttı Bastırması",
+            dishDesc: "Hıttı bastırması, Şanlıurfa yöresine ait geleneksel bir yemektir. Acur veya su kabağı, et ve yağla kavrulup pişirilir; üzerine sarımsak ve limon suyu eklenerek sıcak servis edilir."
+        },
+        {
+            name: "Şırnak",
+            artifacts: [
+                {t: "Cudi Dağı", d: "Cudi Dağı (Arapça: ٱلْجُودِيّ, el-Jūdiyy; Kürtçe: Cûdî; Aramice: קרדו, Qardū), Türkiye'nin Şırnak ilinin Silopi ilçesinde yer alan, 2.144 metre (6.935 ft) yüksekliğe sahip bir dağdır. Erken Hristiyanlık geleneği ve İslam'da, Tufan'dan sonra Nuh'un Gemisi'nin indiği yer olduğuna inanılır."},
+                {t: "Kırmızı Medrese", d: "Cizre Beyliği döneminde II. Han Şeref Bey tarafından 14. Yüzyılda yaptırılmıştır. Kırmızı tuğlalardan yapıldığı için Medrasa Sur adını almıştır. Dönemin bölge alimlerinin yetiştiği yüksek öğrenim kurumu görevi üstlenmiştir. Mihrabı beyaz taştan olup, 2. 82x3. 78 ölçülerindedir."},
+                {t: "Cehennem Deresi", d: "Cehennem Deresi, yamaç paraşütü, dağcılık ve raftingin yanı sıra yürüyüş güzergahıyla yerli ve yabancı ziyaretçilerin ilgisini çekiyor. Ziyaretçiler, yaklaşık 20 kilometrelik doğa yürüyüşüyle Cehennem Deresi'nde unutulmaz bir deneyim yaşıyor."}
+            ],
+            dish: "Şımşıpe",
+            dishDesc: "Şımşıpe (Şımşipe), Şırnak’ın Cizre yöresine ait geleneksel bir dolma yemeğidir. Adı yörede dolma için kullanılan özgün terimdir. Soğan, patlıcan, domates ve kabak gibi sebzeler oyulur; pirinç ve kıyma ile hazırlanan baharatlı iç harç bu sebzelere doldurulur. Dolmalar pişirildikten sonra servis edilir ve yörede çok sevilen bir lezzet olarak bilinir."
+        },
+        {
+            name: "Tekirdağ",
+            artifacts: [
+                {t: "Namık Kemal Evi", d: "Tekirdağ, 1. dönem Tanzimat edebiyatının ünlü isimlerinden vatan şairimiz Namık Kemal'le özdeşleşmiş bir yerdir. Ailece İstanbullu olan Namık Kemal 1840 yılında Tekirdağ'da doğmuştur."},
+                {t: "Hora Feneri", d: "Hoşköy ya da Hora Feneri ismiyle anılan bu yapı doğa gezileri ve fotoğraf safarileri için Tekirdağ’ın en çok ziyaret edilen yapılarının başında geliyor. Sultan Abdülmecid’in emriyle 1861 yılında inşa edilen Hora Feneri’nin yapımı için Fransa’dan getirilen özel malzemeler kullanılmıştır."},
+                {t: "Abide-i Hürriyet", d: "Abide-i Hürriyet diğer adıyla Hürriyet-i Ebediye Abidesi, 31 Mart Vakası'nda ölenlerin anısını yaşatmak üzere İstanbul'un Şişli ilçesinde Hürriyet-i Ebediye Tepesi'ne 1909-1911 yılları arasında inşa edilmiş olan anıt."}
+            ],
+            dish: "Tekirdağ Köftesi",
+            dishDesc: "Tekirdağ köftesi, Tekirdağ yöresine ait geleneksel bir köfte türüdür. Köftenin özelliği dana ve kuzu etinin karışımıyla hazırlanması ve ince uzun şekil verilerek kömür veya mangal ateşinde pişirilmesidir. Genellikle yanında soğan, domates ve biber ile servis edilir."
+        },
+        {
+            name: "Tokat",
+            artifacts: [
+                {t: "Tokat Kalesi", d: "Tokat Kalesi, yapım tarihi ve hangi medeniyet tarafından yapıldığı bilinmeyen kermen. Kaleye ait en eski izler 5 ya da 6. yüzyıla ait olup kalenin bu yıllarda var olduğu bilinmektedir. Yapının inşa edildiği kayalıklar doğal bir kale özelliğine sahip olmakla beraber surlar ve kale içerisindeki odalar insanlarca yapılmıştır."},
+                {t: "Ali Paşa Camii", d: "Ali Paşa Camii, Tokat şehir meydanın da bulunan ve aynı ildeki en uzun geçmişi olan Camii olarak bilinir. II. Selim zamanında 1572 yılında yaptırılan caminin önünde asırlık bir ağaç bulunmaktadır."},
+                {t: "Tokat Saat Kulesi", d: "II. Abdülhamid'in tahta çıkışının 25. yılı şerefine diktirilmiş saat kulelerindendir ve şehrin önemli simgelerinden birisidir."}
+            ],
+            dish: "Bat",
+            dishDesc: "Bat, Tokat yöresine ait geleneksel bir soğuk bulgurlu‑mercimekli yemektir. Haşlanmış yeşil mercimek ile ince bulgur, soğan, taze otlar, salça ve baharat karıştırılır; genellikle soğuk olarak, bazen asma yaprağı veya ekmekle yenir. Yörede yaz aylarında ferah bir öğün olarak tercih edilir."
+        },
+        {
+            name: "Trabzon",
+            artifacts: [
+                {t: "Sümela Manastırı", d: "Trabzon'un Maçka ilçesindeki Altındere Vadisi Millî Parkı sınırları içerisinde Meryem Ana Deresi'nin (Antik Yunanca adı: Panagia) batı yamaçlarında yer alan, Kara (Antik Yunanca adı: Mela) tepesinin üzerinde ve deniz seviyesinden 1.150 m yükseklikte konumlanmış Rum Ortodoks manastır ve kilise kompleksidir"},
+                {t: "Atatürk Köşkü", d: "Trabzon’un Soğuksu semtinde yer alan Atatürk Köşkü, 19. yüzyıl sonlarında dönemin Batı etkili mimari anlayışıyla inşa edilmiş, çevresi çam ormanlarıyla çevrili görkemli bir konaktır ve Mustafa Kemal Atatürk’ün 1924 ve 1937 yıllarındaki Trabzon ziyaretlerinde konakladığı yer olarak özel bir anlam taşır; Atatürk’ün Trabzon’a yaptığı son ziyarette Türkiye Cumhuriyeti’ne bıraktığı bazı mal varlıklarını vasiyet ettiği bildirilen önemli görüşmelerin de burada gerçekleştiği bilinir. Köşk, Atatürk’ün ölümünden sonra müzeye dönüştürülmüş olup bugün zengin mobilya ve eşya koleksiyonuyla hem dönem yaşam kültürünü hem de Atatürk’ün hatırasını yansıtarak yıl boyunca yerli ve yabancı ziyaretçilerin ilgisini çeker."},
+                {t: "Memişoğlu Konağı", d: "Memişoğlu ya da bilinen adıyla Memişağa Konağı, Trabzon’un Sürmene ilçesi Balıklı (Kastel) mevkiinde yer alan, 18. yüzyıl sonu ile 19. yüzyıl başlarında Hacı Yakupoğlu Memiş Ağa tarafından inşa ettirildiği kabul edilen geleneksel bir konaktır; taş duvarları, ince işçilikli ahşap kapıları ve özellikle üst kattaki batı odasında bulunan, ortasında bir mil üzerinde dönebilen “döner tavanı” ile dikkat çeker. Uzun yıllar atıl kalan yapı kapsamlı bir restorasyonla yenilenmiş, özgün mimari öğeleri korunarak ziyaretçilere açılmış ve günümüzde hem tarihi bir konak hem de içinde restoran, kafe ve yöresel ürün alanları bulunan turistik bir durak olarak hizmet vermektedir."}
+            ],
+            dish: "Hamsi Tava",
+            dishDesc: "Hamsi tava, Türkiye’nin özellikle Karadeniz Bölgesi’ne ait geleneksel bir yemektir. Taze hamsiler temizlenip una veya mısır ununa bulanarak kızgın yağda kızartılır. Genellikle limon ve yeşillik ile servis edilir ve Karadeniz mutfağının en bilinen balık lezzetlerinden biridir."
+        },
+        {
+            name: "Tunceli",
+            artifacts: [
+                {t: "Pertek Kalesi", d: "Pertek Kalesi, Tunceli’nin Pertek ilçesinde Keban Baraj Gölü üzerinde bir ada görünümünde yükselen, Urartu kökenli olduğu düşünülen ve sonraki dönemlerde özellikle Osmanlılar tarafından güçlendirilerek kullanılmış bir kaledir. Stratejik konumu sayesinde hem bölgeyi hem de Fırat üzerindeki geçiş yollarını kontrol eden kale, kesme taş işçiliği, sağlam surları ve burçlarıyla dikkat çeker. Baraj sularının yükselmesiyle çevresinden ayrılıp ada hâline gelen yapı bugün tekneyle ulaşılabilir durumdadır. Gölbağı Ermeni Kilisesi ve Tozkoparan Höyüğü gibi yapılar bölgenin farklı dönemlerine ait kültürel ve tarihî izler sunarken, Pertek Kalesi daha erken dönem savunma mimarisini temsil eder ve Tunceli’nin çok katmanlı tarihinin önemli bir parçasını oluşturur."},
+                {t: "Gölbağı Kilisesi", d: "Gölbağı Ermeni Kilisesi, Tunceli’nin Mazgirt ilçesine bağlı Gölbağı köyünde yer alan, kesme ve moloz taşın birlikte kullanıldığı, dört yapraklı yonca planlı bir mimariye sahip tarihi bir Ermeni kilisesidir. Beşik tonozlu bir girişten kubbeli ana mekâna geçilir ve doğu yönündeki apsis yarım kubbeyle örtülüdür. Kesin inşa tarihi bilinmemekle birlikte yapı içinde 18. yüzyıla tarihlendiği düşünülen fresk izleri bulunduğu belirtilir. Zaman içinde tavanı çökmüş, duvarları büyük ölçüde yıpranmış olsa da hâlâ ayakta duran bölümleriyle bölgedeki Ermeni kültürel varlığının önemli örneklerinden biridir. Bugün harabe durumda olan kilise, korunmaya ihtiyaç duyan tescilli bir kültür mirası niteliğindedir."},
+                {t: "Tozkoparan Höyüğü", d: "Tozkoparan Höyüğü, Tunceli’nin Mazgirt ilçesi sınırlarında yer alan ve çevredeki en eski yerleşim izlerini barındıran arkeolojik bir höyüktür. Kalkolitik Çağ’dan Demir Çağı’na uzanan tabakalarıyla bölgedeki erken yerleşim ve kültürel sürekliliği gösterir. Höyükte bulunan seramik parçaları, taş aletler ve çeşitli mimari izler, burada uzun süreli bir yerleşim olduğunu kanıtlar. Gölbağı Ermeni Kilisesi ise bu höyüğün yakın çevresinde, daha geç bir döneme ait bir yapı olarak dikkat çeker; bölgenin tarihinin yalnızca prehistorik katmanlarla sınırlı olmadığını, Orta Çağ ve sonrasına uzanan kültürel bir devamlılık taşıdığını ortaya koyar. Günümüzde Tozkoparan Höyüğü araştırılmayı bekleyen önemli bir arkeolojik alan, Gölbağı Ermeni Kilisesi ise bölgenin çok katmanlı tarihinin daha geç dönemini temsil eden tescilli bir kültür mirasıdır."}
+            ],
+            dish: "Zerefet (Babiko)",
+            dishDesc: "Zerefet (Zerfet / Zılfet), Tunceli (Dersim) yöresine ait geleneksel bir hamur yemeğidir. Pişmiş hamurun ortası çıkarılır; içine sarımsaklı yoğurt/ayran ve eritilmiş tereyağı karışımı dökülür ve sıcak servis edilir. Bölge mutfağının önemli unlu yemeklerinden biridir. "
+        },
+        {
+            name: "Uşak",
+            artifacts: [
+                {t: "Clandras Köprüsü", d: "Uşak ilinin Karahallı ilçesinde yer alan, Frigyalılar döneminden kalma tarihi köprü, Banaz Çayı üzerine yaklaşık 2.500 yıl önce yapılmıştır. Köprünün iki ucu, dağ kayalarının yarı beli üzerine oturmuştur. Uzunluğu 24 metre, derinliği 17 metre, eni 1,75 metredir.Taşların yüzleri kalemle işlenmiş ve kemerlerin iri taşları zıvanalı olarak birbirine iyice kenetlendirilmiştir. Kemeri kasnak biçimindedir. Köprü, fil ayağı tabir edilen iki ana gövdeden oluşmuş, sabit kaya üzerine bindirme tekniğiyle inşa edilmiştir. Hangi amaçla yapıldığına dair hiçbir iz bulunmamaktadır. Ancak kilit taşlarından birinin oynaması üzerine son yıllarda beton ile tamir edilerek orijinalliğini yitirmiştir."},
+                {t: "Sebaste Antik Kenti", d: "Sebaste  şehri, Roma imparatoru Augustus tarafından M.Ö.20 yılında Sebaste adıyla kurulmuştur. Roma Dönemine ait 12 önemli şehirden biridir. M.S. 9'uncu yüzyılda yakın çevresindeki kentlerin piskoposluk merkezi haline gelmiştir. En görkemli çağlarını Bizans Dönemi'nde yaşayan kentte büyük ve küçük olmak üzere iki kilise bulunmaktadır."},
+                {t: "Hacım Sultan Türbesi", d: "Rivayete göre asıl adı Receb’dir. Hacı Bektaş Vilâyetnâmesi ile kendi adına düzenlenen Vilâyetnâme’de belirtildiği üzere Koluaçık Hacım Sultan diye de bilinir. Batı Anadolu’daki konar göçer Türkmen oymakları içinde Hacı Bektâş'ı Velî kültürünün yayılmasında çok önemli rolü olduğu rivayet edilir."}
+            ],
+            dish: "Uşak Tarhanası",
+            dishDesc: "Uşak Tarhanası, Uşak yöresine özgü, rengi ve kıvamıyla diğer tarhanalardan ayrılan özel bir çorbalıktır. Yoğurt, un, domates ve çeşitli otlarla hazırlanır; kurutulup ufalanarak saklanır. Kendine has pembe-kırmızı rengi nedeniyle “cicim tarhana” olarak da bilinir. Uşak mutfağının en köklü geleneklerinden biridir ve özellikle kış sofralarının vazgeçilmezidir."
+        },
+        {
+            name: "Van",
+            artifacts: [
+                {t: "Akdamar Kilisesi", d: "Akdamar Kilisesi, merkezi kubbeli, dört yapraklı yonca biçimli haç plana (tetraconchos) sahiptir. Kilise, özellikle konularını Kitâb-ı Mukaddes, İncil ve Tevrat'tan alan figürlü dış kabartmalarıyla dikkat çekmektedir. Kilise üzerinde farklı yüksekliklerde olan kabartmalar, yapının dışını çepeçevre dolaşmaktadır."},
+                {t: "Van Kalesi", d: "Urartu Krallığı tarafından kütle halindeki taştan yaptırılan ve Urartu başşehri Tuşba'yı kuş bakışı gören bir istihkam yapıdır. Van Gölü kıyısında olup, Van şehrine 5 km uzaklıkta bulunan bu kale sarp bir kayalık üzerine inşa edilmiştir. Yapı 1800 m uzunluğunda, 120 m genişliğinde ve 80 m yüksekliğindedir."},
+                {t: "Van Gölü", d: "Van Gölü dünyanın en büyük sodalı gölüdür ayrıca Türkiye'de bulunan en büyük göldür. Gölün tuzlu-sodalı suları, biyolojik çeşitliliği sınırlamaktadır. Gölde bilinen 103 tür fitoplankton, 36 tür zooplankton ve tek bir tür balık inci kefali, (Chalcalburnus tarichi) yaşamaktadır."}
+            ],
+            dish: "Keledoş",
+            dishDesc: "Keledoş, Bitlis ve Van yöresine özgü köklü bir yemektir. Nohut, kurut (kurutulmuş yoğurt) ve etin bir araya gelmesiyle oluşan besleyici bir tattır. Doğu Anadolu’nun sert iklimine uygun, doyurucu ve geleneksel bir kış yemeği olarak öne çıkar. Bölgenin kadim göçer kültürünü yansıtır."
+        },
+        {
+            name: "Yalova",
+            artifacts: [
+                {t: "Yürüyen Köşk", d: "Atatürk bir gün çiftliğe gittiğinde, köşkün hemen yanındaki ulu çınar ağacının dallarını kesmeye çalışan bir bahçıvan ile karşılaşır. Hemen bahçıvanı yanına çağırarak bunun nedenini sorar. Görevli bahçıvanın cevabı şöyledir: Ağacın dalları uzamış, binanın duvarına dayanmıştırAtatürkçü Düşünce DerneğiAldığı cevaptan tatmin olmayan Atatürk, düşünülmesi bile imkânsız olan bir emir verir: Ağaç kesilmeyecek, bina kaydırılacak. Görev İstanbul Belediyesi’ne intikal eder. Belediye Fen İşleri Yollar Köprüler Şubesi sorumluluğu üstlenir. Başmühendis Ali Galip Alnar yanına aldığı teknik elemanlarıyla Yalova’ya gelerek çalışmaya başlar."},
+                {t: "Rüstem Paşa Camii", d: "Rüstem Paşa Camii, İstanbul’un Eminönü–Tahtakale semtinde yer alan ve Mimar Sinan tarafından Kanuni Sultan Süleyman’ın damadı Sadrazam Rüstem Paşa için 1560’lı yıllarda inşa edilen önemli bir Osmanlı eserdir. Cami, özellikle iç mekânını tamamen kaplayan mavi, beyaz ve kırmızı tonlardaki zengin İznik çinileri ile ünlüdür ve Osmanlı çini sanatının en seçkin örneklerinden biri kabul edilir. Zemin kotundan daha yukarıda, bir dükkânlar yapısı üzerine oturtulan camiye merdivenlerle çıkılır; bu düzen camiye hem estetik hem de şehir dokusuna uyum sağlayan özgün bir görünüm kazandırır. Tek kubbeli planı, zarif mihrap ve minberi, süslemeleri ve sade dış cephesiyle klasik dönem Osmanlı mimarisinin dikkat çeken yapılarındandır."},
+                {t: "Elmalık Kalesi", d: "Kalenin, tarihte kim tarafından inşa edildiğine dair herhangi bir bilgi bulunmamaktadır. 40 metreye 80 metrelik dikdörtgen formda inşa edilen yapı, Kurtuluş Savaşı'na kadar kullanılmaya devam etmiştir. Elmalık Kalesi'nin yapımında tuğla ile örme sıra taşlar kullanılmıştır."}
+            ],
+            dish: "Yalova Köftesi",
+            dishDesc: "Yalova Köftesi, Yalova yöresine özgü, iri ve yumuşak dokulu bir köfte çeşididir. Etin sade baharatlarla harmanlanmasıyla oluşur ve bölgenin mütevazı ev mutfağını yansıtır. Şehirde hem günlük sofralarda hem de misafir ağırlamada sık tercih edilen geleneksel bir lezzettir."
+        },
+        {
+            name: "Yozgat",
+            artifacts: [
+                {t: "Roma Hamamı (Sarıkaya)", d: "Sarıkaya Roma Hamamı, Yozgat’ın Sarıkaya ilçesinde yer almaktadır. Roma mimarisinin Anadolu’da korunmuş olan en ünik termal hamam yapısıdır. Yapıda yer altından çıkan sıcak su kaynağı doğrudan kullanılmıştır.Hamam, MS 2. yüzyılda, Roma döneminde, bölgede bulunan ve Aquae Sarvenae olarak adlandırılan termal kaynağın üzerine inşa edilmiştir. Bizans döneminde Hristiyanlığın bölgede yayılmasından sonra hamamın kuzey kısmına bir kilise eklenerek ismi, kiliseye atfen Basilica Therma olarak değiştirilmiştir. Sarıkaya, Selçuklu ve Osmanlı dönemlerinde de önemli bir kaplıca merkezi olmuş; değişiklik ve eklentilerle sürekli kullanılan hamam, Cumhuriyet dönemindeki altyapı uygulamaları ile oldukça tahrip olmuştur."},
+                {t: "Kazankaya Kanyonu", d: "Yaklaşık 10 kilometre uzunluğundaki Kazankaya Kanyonu’nun güneyinde Alan Dağları, batısında ise Malbelen Tepesi yer alır. Çevresinde meşe ve ardıç ağaçları bulunmaktadır. Kanyonun ortasından, Yeşilırmak'ın bir kolu olan Çekerek Irmağı geçmektedir. Çekerek Irmağı sularında bol miktarda su samuru yaşamaktadır. Ayrıca kanyon, çok sayıda bitki ve kuş türüne de ev sahipliği yapmaktadır.Kanyonda, mağaralar ve antik dönemden kalma yerleşim ve mezarlık izleri bulunmaktadır. Vadinin her iki yanında yükselen kayalar üzerinde MÖ 2. yüzyıla tarihlenen sur duvarları ile hatıl oyuklarına ve merdiven basamaklarına rastlanır. Yamaç kayaları üzerinde Hititlerde bolluğu ve bereketi simgeleyen Tanrıça Kybele (Kibele)’nin dev boyutta bir kabartması bulunmaktadır."},
+                {t: "Yozgat Çamlığı", d: "Yozgat Çamlığı Milli Parkı, 1958 yılında milli park olarak ilan edilmiştir. İsmini içerisinde bulunan Anadolu Karaçamı’ndan alan park, halk arasında Çamlık olarak da bilinir ve Türkiye'nin ilk milli parkıdır.Yozgat İl Kültür ve Turizm Müdürlüğü Arşivi Yozgat Çamlığı Milli Parkı 1982 yılında yapılan bir araştırmaya göre, Kafkas Çamı (Pinus nigra Arn. Subsp. Pallasiana) denen, 400-500 yaşlarındaki bir karaçam türünü barındırmaktadır. Bu çam türü Türkiye'de sadece Çamlık'ta bulunmakta ve halen tohum verebilmektedirler. Ayrıca Çamlık'ta 43 familya ve 144 cins içinde toplam 212 bitki türü yaşamakta olup, bunların içinde 30’a yakın endemik tür bulunmaktadır. Parkta, Orta Anadolu'nun mevcut bilinen hayvan türlerinin yanı sıra Beyaz Kartal olarak bilinen ve Amerika'ya özgü altın kartallar 1992 yılına kadar görülmüştür."}
+            ],
+            dish: "Arabaşı Çorbası",
+            dishDesc: "Arabaşı Çorbası, Yozgat ve Orta Anadolu bölgesinin simgesel yemeklerinden biridir. Acılı, tavuklu veya etli bir çorbayla birlikte özel hazırlanan hamurun ayrı ayrı tüketilmesiyle bilinir. Kış aylarında, özellikle kalabalık buluşmalarda yapılır ve Yozgat’ın paylaşım kültürünü temsil eden geleneksel bir lezzettir."
+        },
+        {
+            name: "Zonguldak",
+            artifacts: [
+                {t: "Varagel Tüneli", d: "Endüstriyel amaçlı yapılmış, liman arkasından Fener Mahallesi’ne yaklaşık 200m uzunluğundaki kömür atık taşıma konveyörlerinin taşıma hattı için açılmış tarihi tüneldir.Kayaların oyulması suretiyle kullanıma açılan bu tünel, ilk yapıldığı yıllarda sanayi amaçlı yapılmış ve taşımacılıkta kullanılmıştır.Günümüzde bu tüneli baştanbaşa yürüyebilir ve tünelin sonunda görenleri hayran bırakan bir deniz manzarası vardır."},
+                {t: "Filyos Kalesi", d: "Romalılar tarafından yapıldığı düşünülen Filyos Kalesi, kentin denize hakim bir noktası olan bir burun üzerinde kurulmuştur. Güçlü ve heybetli bir görünüm kazandırmak düşüncesiyle yapımında iri taşlar kullanılmıştır."},
+                {t: "Ereğli Kalesi", d: "Ereğli Kalesi, limana hâkim 150 metre yüksekliğinde bir tepede yer almaktadır. Kaletepe mahallesinde bulunan ve çevreye hâkim olan bu yerde, MÖ. 4. yüzyılda Klearchos’un kurduğu Heraklia şehrinin akropolü bulunurmuş."}
+            ],
+            dish: "Pumpun Çorbası",
+            dishDesc: "Pumpun Çorbası, Yozgat ve çevresinde bilinen geleneksel bir çorbadır. Yoğurt, un ve yumurtayla hazırlanan terbiyenin küçük hamur parçalarıyla birleşmesiyle oluşan hafif ama besleyici bir tattır. Köy mutfağının sade ve ekonomik yapısını yansıtır. Özellikle kış aylarında, günlük sofralarda sık tüketilen yöresel bir çorbadır."
+        }
+    ];
+
+    const cityGrid = document.getElementById('cityGrid');
+    const searchInput = document.getElementById('searchInput');
+    const modal = document.getElementById('cityModal');
+
+    // Alfabetik sıralama (A-Z)
+    data.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+
+    function displayCities(list) {
+        cityGrid.innerHTML = '';
+        list.forEach(city => {
+            const card = document.createElement('div');
+            card.className = 'city-card';
+            card.innerText = city.name;
+            card.onclick = () => openModal(city);
+            cityGrid.appendChild(card);
+        });
+    }
+
+    function searchCity() {
+        const term = searchInput.value.toLocaleLowerCase('tr');
+        const filtered = data.filter(c => c.name.toLocaleLowerCase('tr').includes(term));
+        displayCities(filtered);
+    }
+
+    function openModal(city) {
+        document.getElementById('mTitle').innerText = city.name;
+        document.getElementById('mDishName').innerText = city.dish;
+        document.getElementById('mDishDesc').innerText = city.dishDesc;
+        
+        const artsDiv = document.getElementById('mArtifacts');
+        artsDiv.innerHTML = '';
+        city.artifacts.forEach(art => {
+            artsDiv.innerHTML += `
+                <div class="artifact">
+                    <h4>${art.t}</h4>
+                    <p>${art.d}</p>
+                </div>
+            `;
+        });
+        
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
+
+    window.onclick = (e) => { if(e.target == modal) closeModal(); }
+
+    // Başlat
+    displayCities(data);
+</script>
+
+</body>
+</html>
